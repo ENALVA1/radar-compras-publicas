@@ -1,0 +1,23 @@
+name: Pruebas
+# Solo codigo con datos inventados: no descarga datos reales ni usa claves.
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - run: python -m pip install -r requirements-dev.txt
+      - name: Estilo
+        run: python -m ruff check .
+      - name: Pruebas con datos inventados
+        run: python -m pytest
