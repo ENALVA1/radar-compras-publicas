@@ -8,7 +8,7 @@ listos para responder ese tipo de preguntas.
 |---|---|
 | Compras analizadas | 57,256 procesos y 65,455 ítems, convocados entre enero y el 4 de octubre de 2026 |
 | Comprobaciones sobre los datos | 57: pasan 44, hay 13 advertencias y ningún error |
-| Pruebas automáticas del código | 25, con datos inventados |
+| Pruebas automáticas del código | 49, con datos inventados |
 | Herramientas | Python, SQL, DuckDB, Parquet, pytest y GitHub Actions |
 
 ## Qué problema resuelve
@@ -21,6 +21,8 @@ constancia de qué tan confiable es el resultado.
 
 - **Más de la mitad del dinero adjudicado (56 %) va a consorcios**, es decir, a empresas que se asocian para una compra.
   Se debe a las obras, donde llegan al 87 %. En bienes y servicios son el 24 %.
+- **El 16.1 % de los procesos cerrados tuvo al menos un ítem desierto**, es decir, sin proveedor. En los ítems de
+  combustibles y lubricantes la tasa es del 33 %, frente al 16 % del total de ítems.
 - **6,618 procesos (11.6 %) aparecen con monto cero.** En 6,528 encaja con la norma: siguen en curso, y la entidad puede
   reservar el monto hasta adjudicar. Los otros 90 ya tienen una adjudicación y no se sabe por qué siguen en cero.
   Tratar esos ceros como montos reales habría dado promedios falsos.
@@ -83,6 +85,15 @@ python -m venv .venv
 .venv\Scripts\python -I src\ejecutar.py
 ```
 
+Después se pueden generar los archivos sin datos personales para la nube y las tablas del tablero:
+
+```powershell
+.venv\Scripts\python -I src\06_preparar_nube.py
+.venv\Scripts\python -I src\07_exportar_tablero.py
+```
+
+El [diseño del tablero](docs/diseno_tablero.md) está en revisión; el archivo de Power BI todavía no existe.
+
 Las pruebas del código no necesitan los datos:
 
 ```powershell
@@ -98,10 +109,15 @@ El RUC de una persona natural contiene su DNI. En las tablas finales se reemplaz
 secreta que no está en el repositorio, y se quitan nombres, direcciones, correos y teléfonos. Los datos originales
 tampoco están en el repositorio. Es seudonimización: quien tenga la clave podría rehacer el vínculo.
 
+Los archivos para la nube se arman con una lista de campos permitidos, de modo que un campo nuevo de la fuente queda fuera.
+Antes de publicarse, un control relee lo ya escrito y se detiene si encuentra el RUC o DNI de una persona, el nombre
+completo de un participante, un correo o un teléfono.
+
 ## Limitaciones
 
 - **Los datos llegan al 4 de octubre de 2026.** Octubre está incompleto y faltan noviembre y diciembre.
-- **Los meses recientes no se pueden comparar con los primeros**, porque muchos de sus procesos seguían abiertos.
+- **Los meses recientes no se pueden comparar con los primeros**, porque muchos de sus procesos seguían abiertos. La tasa
+  de desiertos usa solo procesos cerrados, pero eso no elimina todo el sesgo: los que terminan antes aparecen primero.
 - **Los datos provienen de una republicación.** El portal del OECE no permite descargas por programa, así que se usa el
   registro de Open Contracting Partnership. Este declara que recolecta los datos una vez al mes, pero al 28 de
   diciembre de 2026 su última copia seguía siendo la del 4 de octubre.
