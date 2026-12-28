@@ -15,7 +15,7 @@ import sys
 import time
 import urllib.error
 import urllib.request
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -59,7 +59,7 @@ def descargar(url, destino, intentos=4):
             return meta
         except urllib.error.HTTPError as e:
             if e.code < 500 and e.code != 429:
-                raise SystemExit(f"El servidor rechazo la descarga ({e.code}). No se insiste.")
+                raise SystemExit(f"El servidor rechazo la descarga ({e.code}). No se insiste.") from e
             error = e
         except (OSError, EOFError) as e:
             error = e
@@ -95,7 +95,7 @@ def main():
         "bytes": destino.stat().st_size,
         "sha256": sha256(destino),
         "origen_del_hash": "calculado localmente (el registro no publica hash)",
-        "descargado_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "descargado_utc": datetime.now(UTC).isoformat(timespec="seconds"),
     }
     c.MANIFIESTO.write_text(json.dumps(man, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(json.dumps(man[nombre], indent=2, ensure_ascii=False))

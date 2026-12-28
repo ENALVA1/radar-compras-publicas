@@ -1,5 +1,8 @@
 """Construye plata y oro en DuckDB a partir de bronce.
 
+El resultado es una base CANDIDATA: solo pasa a ser la oficial si aprueba los
+controles de src/04_controles.py (patron "escribir, auditar, publicar").
+
 Uso:  python -I src/03_plata_oro.py
 
 Privacidad: el RUC de una persona natural contiene su DNI. Se reemplaza por
@@ -16,9 +19,10 @@ import unicodedata
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import config as c
 import duckdb
 import pyarrow as pa
+
+import config as c
 
 
 def clave():
@@ -115,7 +119,7 @@ def retirar_nombres_globales(con):
 
 
 def main():
-    nueva = c.BASE.with_suffix(".nueva")
+    nueva = c.CANDIDATA
     nueva.unlink(missing_ok=True)
     con = duckdb.connect(str(nueva), config=c.LIMITES)
     # Si un proceso llega por dos fuentes, queda la version actualizada mas reciente.
@@ -140,8 +144,10 @@ def main():
         WHERE split_part(x, '-', 2) <> ''""").fetchall()}
     k = clave()
     filas = [seudonimo(k, i) for i in sorted(ids)]
-    tabla = pa.table(dict(zip(["id_original", "id_proveedor", "tipo_proveedor", "ruc"],
-                              [pa.array(x, pa.string()) for x in zip(*filas)])))
+    # Esquema explicito: tambien funciona si ningun proceso tiene proveedores.
+    campos = ("id_original", "id_proveedor", "tipo_proveedor", "ruc")
+    tabla = pa.Table.from_pylist([dict(zip(campos, f, strict=True)) for f in filas],
+                                 schema=pa.schema([(x, pa.string()) for x in campos]))
     con.register("mapa_arrow", tabla)
     con.execute("CREATE TEMP TABLE mapa_id AS SELECT * FROM mapa_arrow")
     if con.execute("SELECT count(*) - count(DISTINCT id_proveedor) FROM mapa_id").fetchone()[0]:
@@ -160,7 +166,7 @@ def main():
             WHERE schema_name IN ('plata', 'oro') ORDER BY 1 DESC, 2""").fetchall():
         print(f"{esq}.{tab:<24}{con.execute(f'SELECT count(*) FROM {esq}.{tab}').fetchone()[0]:>9,}")
     con.close()
-    nueva.replace(c.BASE)
+    print("Base candidata lista. Falta aprobarla con src/04_controles.py")
 
 
 if __name__ == "__main__":

@@ -47,13 +47,29 @@ FROM plata.items i JOIN oro.fct_proceso f USING (ocid);
 
 -- Grano: una adjudicacion a un proveedor. Los contratos se SUMAN antes de unir
 -- para que una adjudicacion con varios contratos no se duplique.
+-- Para sumar dinero usa es_vigente = true: el portal conserva adjudicaciones de
+-- items que despues se anularon, se declararon desiertos o siguen en disputa.
 CREATE TABLE oro.fct_adjudicacion AS
+WITH repetido AS (   -- items que figuran en mas de una adjudicacion del mismo proceso
+    SELECT ocid, id_item FROM plata.adjudicacion_items GROUP BY ALL HAVING count(*) > 1
+), detalle AS (
+    SELECT ai.ocid, ai.id_adjudicacion,
+           bool_and(coalesce(i.estado IN ('CONTRATADO', 'CONSENTIDO', 'ADJUDICADO'), false)) AS es_vigente,
+           bool_or(r.id_item IS NOT NULL) AS tiene_item_repetido
+    FROM plata.adjudicacion_items ai
+    LEFT JOIN plata.items i USING (ocid, id_item)
+    LEFT JOIN repetido r USING (ocid, id_item)
+    GROUP BY ALL
+)
 SELECT a.ocid, a.id_adjudicacion, coalesce(ap.id_proveedor, 'SIN-PROVEEDOR') AS id_proveedor,
        f.id_entidad, f.id_procedimiento, a.fecha AS fecha_adjudicacion,
        a.monto_pen AS monto_adjudicado_pen,
+       coalesce(t.es_vigente, false) AS es_vigente,
+       coalesce(t.tiene_item_repetido, false) AS tiene_item_repetido,
        coalesce(k.n_contratos, 0) AS n_contratos, k.monto_contratado_pen
 FROM plata.adjudicaciones a
 JOIN oro.fct_proceso f USING (ocid)
 LEFT JOIN plata.adjudicacion_proveedor ap USING (ocid, id_adjudicacion)
+LEFT JOIN detalle t USING (ocid, id_adjudicacion)
 LEFT JOIN (SELECT ocid, id_adjudicacion, count(*) AS n_contratos, sum(monto_pen) AS monto_contratado_pen
            FROM plata.contratos GROUP BY ALL) k USING (ocid, id_adjudicacion);

@@ -18,14 +18,15 @@ import json
 import re
 import sys
 import zipfile
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import config as c
 import ijson
 import pyarrow as pa
 import pyarrow.parquet as pq
+
+import config as c
 
 ESQUEMA = pa.schema([
     ("ocid", pa.string()),
@@ -83,12 +84,12 @@ def leer_portal(ruta_zip):
 def escribir(ruta, lector, fuente):
     destino = c.BRONCE / (re.sub(r"\.(jsonl\.gz|zip)$", "", ruta.name) + ".parquet")
     parcial = destino.with_suffix(".part")
-    ahora = datetime.now(timezone.utc).replace(microsecond=0)
+    ahora = datetime.now(UTC).replace(microsecond=0)
     filas, total = [], 0
 
     def volcar(w):
-        columnas = list(zip(*filas))
-        w.write_table(pa.table([pa.array(x, t) for x, t in zip(columnas, ESQUEMA.types)], schema=ESQUEMA))
+        columnas = list(zip(*filas, strict=True))
+        w.write_table(pa.table([pa.array(x, t) for x, t in zip(columnas, ESQUEMA.types, strict=True)], schema=ESQUEMA))
         filas.clear()
 
     with pq.ParquetWriter(parcial, ESQUEMA, compression="zstd") as w:
