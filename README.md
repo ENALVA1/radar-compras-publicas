@@ -6,9 +6,9 @@ listos para responder ese tipo de preguntas.
 
 | | |
 |---|---|
-| Compras analizadas | 57 256 procesos y 65 455 ítems, convocados entre enero y el 4 de octubre de 2026 |
+| Compras analizadas | 57,256 procesos y 65,455 ítems, convocados entre enero y el 4 de octubre de 2026 |
 | Comprobaciones sobre los datos | 57: pasan 44, hay 13 advertencias y ningún error |
-| Pruebas automáticas del código | 19, con datos inventados |
+| Pruebas automáticas del código | 25, con datos inventados |
 | Herramientas | Python, SQL, DuckDB, Parquet, pytest y GitHub Actions |
 
 ## Qué problema resuelve
@@ -21,9 +21,10 @@ constancia de qué tan confiable es el resultado.
 
 - **Más de la mitad del dinero adjudicado (56 %) va a consorcios**, es decir, a empresas que se asocian para una compra.
   Se debe a las obras, donde llegan al 87 %. En bienes y servicios son el 24 %.
-- **El 11.6 % de los procesos aparece con monto cero.** No es un error: la entidad puede reservar el monto hasta
-  adjudicar. Tratarlo como cero habría dado promedios falsos.
-- **1 267 contratos figuran firmados antes de la convocatoria**, la mayoría en régimen especial. Podría ser un registro
+- **6,618 procesos (11.6 %) aparecen con monto cero.** En 6,528 encaja con la norma: siguen en curso, y la entidad puede
+  reservar el monto hasta adjudicar. Los otros 90 ya tienen una adjudicación y no se sabe por qué siguen en cero.
+  Tratar esos ceros como montos reales habría dado promedios falsos.
+- **1,267 contratos figuran firmados antes de la convocatoria**, la mayoría (1,001) en régimen especial. Podría ser un registro
   tardío; los datos no permiten afirmar que haya una irregularidad.
 
 El detalle está en el [reporte de calidad](docs/reporte_calidad.md).
@@ -61,11 +62,11 @@ erDiagram
 
 | Tabla | Una fila representa | Filas |
 |---|---|---|
-| `fct_proceso` | una compra convocada | 57 256 |
-| `fct_item` | un producto, servicio u obra dentro de una compra | 65 455 |
-| `fct_adjudicacion` | una compra ganada por un proveedor, con sus contratos sumados | 41 923 |
-| `dim_entidad` | una entidad pública que compra | 2 659 |
-| `dim_proveedor` | un ganador: empresa, consorcio o persona | 25 119 |
+| `fct_proceso` | una compra convocada | 57,256 |
+| `fct_item` | un producto, servicio u obra dentro de una compra | 65,455 |
+| `fct_adjudicacion` | una compra ganada por un proveedor, con sus contratos sumados | 41,923 |
+| `dim_entidad` | una entidad pública que compra | 2,659 |
+| `dim_proveedor` | un código de ganador: empresa, consorcio o persona | 25,119 |
 | `dim_procedimiento` | un tipo de procedimiento de compra | 50 |
 | `dim_fecha` | un día | 730 |
 
@@ -102,7 +103,13 @@ tampoco están en el repositorio. Es seudonimización: quien tenga la clave podr
 - **Los datos llegan al 4 de octubre de 2026.** Octubre está incompleto y faltan noviembre y diciembre.
 - **Los meses recientes no se pueden comparar con los primeros**, porque muchos de sus procesos seguían abiertos.
 - **Los datos provienen de una republicación.** El portal del OECE no permite descargas por programa, así que se usa el
-  registro de Open Contracting Partnership, que lo recolecta una vez al mes.
+  registro de Open Contracting Partnership. Este declara que recolecta los datos una vez al mes, pero al 28 de
+  diciembre de 2026 su última copia seguía siendo la del 4 de octubre.
+- **Las cifras de esta página corresponden a un archivo concreto**, el que tiene el SHA-256 anotado en
+  [docs/manifiesto_datos.json](docs/manifiesto_datos.json). Una descarga nueva puede dar otros números.
+- **No se puede seguir a un consorcio en el tiempo.** Ninguno de los 9,339 códigos de consorcio gana más de una vez,
+  mientras que 4,450 empresas sí: el código parece cambiar en cada participación. Por eso no se sabe cuántas veces gana
+  un mismo consorcio ni qué empresas lo integran, y el número de consorcios no es comparable con el de empresas.
 - **El número de participantes no equivale a ofertas.** Los documentos revisados del OECE no definen ese campo.
 - **La limpieza de nombres en textos libres no es perfecta.** Podría quedar el nombre de alguien que no es proveedor.
 - El código acepta archivos mensuales bajados a mano del portal (`AAAA-MM_seace_v3_json.zip` y su `.sha`, en
@@ -117,3 +124,10 @@ Datos del **Organismo Especializado para las Contrataciones Públicas Eficientes
 
 **Cambios realizados:** se filtraron los procesos de 2026, se convirtieron a tablas, se pasaron montos a soles y se
 seudonimizó a las personas naturales. Ni el OECE ni Open Contracting Partnership avalan este proyecto.
+
+## Autor
+
+**Angelo Enzo Alvarez Espinoza**, estudiante de Física en la Universidad Nacional Mayor de San Marcos (UNMSM). Vengo de
+la simulación computacional: uso métodos Monte Carlo en dinámica molecular (LAMMPS/OVITO).
+
+LinkedIn: [Angelo Alvarez Espinoza](https://www.linkedin.com/in/angelo-alvarez-espinoza) · GitHub: [ENALVA1](https://github.com/ENALVA1)
