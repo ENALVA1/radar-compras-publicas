@@ -1,0 +1,14 @@
+{
+  "oece_registro_2026.jsonl.gz": {
+    "periodo": "2026",
+    "fuente": "Open Contracting Partnership Data Registry (republica OECE)",
+    "licencia": "CC BY 4.0",
+    "url": "https://data.open-contracting.org/en/publication/135/download?name=2026.jsonl.gz",
+    "url_final": "https://fastly.data.open-contracting.org/downloads/peru_oece_bulk/4263/2026.jsonl.gz",
+    "modificado_en_origen": "Sun, 04 Oct 2026 13:58:49 GMT",
+    "bytes": 155156276,
+    "sha256": "fc4a7a9b299e342d061aaffe7d13f9c3beced15d0bc985c0f84905b3ba8b8515",
+    "origen_del_hash": "calculado localmente (el registro no publica hash)",
+    "descargado_utc": "2026-12-28T22:46:41+00:00"
+  }
+}

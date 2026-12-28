@@ -1,0 +1,10 @@
+# Datos (se regeneran con src/01_descargar.py) y entorno
+data/
+.venv/
+# Secretos: clave HMAC para seudonimizar
+.secretos/
+*.key
+__pycache__/
+.pytest_cache/
+*.duckdb
+*.duckdb.wal
