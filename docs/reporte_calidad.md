@@ -28,11 +28,15 @@ y 0 son errores.**
 | Montos adjudicados positivos y bajo 10 mil millones | 4 | 41,923 | 0.01 % |
 | Todo proceso indica el tipo de procedimiento | 1 | 57,256 | 0.00 % |
 
-**Los montos en cero son esperables, no un descuido.** La
+**Montos en cero: 6,618 procesos, y la reserva explica casi todos, no todos.** La
 [política de publicación del OECE](https://contratacionesabiertas.oece.gob.pe/downloads/politica_publicacion.pdf)
 (sección "Exclusiones y Omisiones") indica que esos campos valen cero hasta la buena pro, y cita el numeral 53.4 del
 artículo 53 del Reglamento de la Ley 32069: no es obligatorio dar a conocer la cuantía durante la selección, salvo que
 sirva de referencia para presentar ofertas. La cita se tomó de la política, no del texto del Reglamento.
+
+- **6,528** no tienen adjudicación y mantienen algún ítem convocado: es lo que se espera con la reserva.
+- **90** ya tienen al menos una adjudicación y siguen en cero. La reserva no basta para explicarlos y no se
+  conoce la causa.
 
 ## Archivos cargados
 
@@ -59,9 +63,11 @@ El archivo "2026" agrupa por fecha de actualización, no de convocatoria: trae 1
 | 2026-10 | 516 | 516 | 516 | 553 | 16 | 3 | 3 | 408 |
 | **Total** | 57,256 | 57,256 | 57,256 | 65,455 | 41,923 | 32,436 | 7,723 | 6,618 |
 
-- **Octubre está incompleto**: la recolección es del 4 de octubre. Faltan noviembre y diciembre.
-- **Los últimos meses no son comparables con los primeros**: muchos procesos seguían abiertos. Tienen menos desiertos y
-  contratos porque aún no terminaban, no porque hayan ido mejor.
+- **Octubre está incompleto**: los datos llegan al 4 de octubre de 2026.
+  Meses sin datos: noviembre, diciembre.
+- **Los últimos meses no son comparables con los primeros**: en 2026-09, el 68 % de los procesos
+  tenía ítems abiertos, frente al 4 % en 2026-01.
+  Tener menos desiertos o contratos no indica que hayan ido mejor.
 
 ## Comparación con los valores de control (marzo 2026)
 
@@ -84,13 +90,24 @@ Llama la atención que la foto antigua tenga más ítems. Lo que se pudo comprob
 Solo adjudicaciones **vigentes**: todos sus ítems están contratados, consentidos o adjudicados. El portal conserva también
 las de ítems que después se anularon, quedaron desiertos o están en apelación; sumarlas inflaría el total.
 
-| Tipo | Ganadores distintos | Adjudicaciones | Millones de soles |
+| Tipo | Códigos distintos | Adjudicaciones | Millones de soles |
 |---|---|---|---|
 | empresa | 9,732 | 23,206 | 14,728 |
 | consorcio | 8,509 | 8,509 | 21,177 |
 | persona_natural | 4,946 | 6,705 | 1,079 |
 | otro | 643 | 852 | 738 |
 | no_publicado | 1 | 45 | 125 |
+
+**No compares los códigos distintos de consorcios con los de empresas.** El RUC de una empresa es siempre el mismo; el código
+de un consorcio parece asignarse de nuevo en cada participación:
+
+- Contando todas las adjudicaciones, de 9,339 códigos de consorcio,
+  0 ganan más de una vez.
+  De 10,058 empresas, lo hacen 4,450.
+- 1,017 nombres de consorcio, ya normalizados, aparecen con más de un código (3,283 códigos en total).
+  Un mismo nombre tampoco prueba que sea el mismo consorcio.
+
+Con estos datos **no se sabe cuántas veces gana un mismo consorcio ni qué empresas lo integran**.
 
 ### ¿Cuánto del dinero va a consorcios?
 
@@ -105,8 +122,9 @@ las de ítems que después se anularon, quedaron desiertos o están en apelació
 
 La conclusión "más de la mitad del dinero" se mantiene en todos los recuentos generales, pero **se debe a las obras**. Fuera
 de las obras, los consorcios reciben una parte mucho menor. Ninguna adjudicación tiene más de un proveedor, así que nada se
-cuenta dos veces por ese motivo. Todo está en soles; los montos sin tipo de cambio publicado quedan fuera. Es una descripción
-de lo publicado hasta el 4 de octubre, no una prueba de que asociarse aumente la probabilidad de ganar.
+cuenta dos veces por ese motivo. Todo está en soles; quedan fuera 43 montos sin tipo de
+cambio publicado. Es una descripción de lo publicado hasta el 4 de octubre de 2026,
+no una prueba de que asociarse aumente la probabilidad de ganar.
 
 ## Todos los controles
 

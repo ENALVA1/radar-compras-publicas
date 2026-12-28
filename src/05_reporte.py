@@ -12,6 +12,8 @@ import duckdb
 import config as c
 
 # Leidos del archivo de marzo del portal el 28-dic-2026
+MESES = ("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre",
+         "noviembre", "diciembre")
 CONTROL_MARZO = {"Procesos": 8273, "Ítems": 9281, "Procesos con ítem DESIERTO": 1197}
 ICONO = {"pasa": "✅ pasa", "advertencia": "⚠️ advertencia", "error": "❌ error"}
 CUOTA = """
@@ -35,6 +37,12 @@ def tabla(cabecera, filas):
         return "" if x is None else f"{x:,}" if isinstance(x, int) else str(x)
     return "\n".join(["| " + " | ".join(cabecera) + " |", "|" + "---|" * len(cabecera)]
                      + ["| " + " | ".join(map(f, r)) + " |" for r in filas])
+
+
+def exigir(condicion, frase):
+    """Las conclusiones redactadas a mano solo se publican si los datos las sostienen."""
+    if not condicion:
+        raise SystemExit(f"Una frase del reporte ya no es cierta: {frase}. Revisa el texto antes de publicarlo.")
 
 
 def porcentaje(x):
@@ -83,6 +91,48 @@ def main():
         n, total, cuota, top, sin_top = con.execute(CUOTA.format(filtro=filtro, monto=monto)).fetchone()
         cuotas.append((nombre, n, total, porcentaje(cuota), porcentaje(top), porcentaje(sin_top)))
 
+    corte = c.fecha_recoleccion()
+    fecha = f"{corte.day} de {MESES[corte.month - 1]} de {corte.year}"
+    faltan = [MESES[m - 1] for m in range(1, 13) if f"{c.ANIO}-{m:02}" not in {r[0] for r in meses}]
+    abiertos = con.execute("""SELECT mes_origen, 100.0 * count(*) FILTER (ocid IN
+        (SELECT ocid FROM plata.items WHERE estado_ocds = 'active')) / count(*) FROM plata.procesos
+        GROUP BY 1 ORDER BY 1""").fetchall()
+    completo = [r for r in abiertos if r[0] < f"{corte:%Y-%m}"]
+    (mes_ini, ab_ini), (mes_fin, ab_fin) = completo[0], completo[-1]
+    cero, cero_adj, cero_abierto = con.execute("""
+        SELECT count(*), count(*) FILTER (adj), count(*) FILTER (NOT adj AND abierto) FROM (
+            SELECT EXISTS (SELECT 1 FROM plata.adjudicaciones a WHERE a.ocid = p.ocid) AS adj,
+                   EXISTS (SELECT 1 FROM plata.items i WHERE i.ocid = p.ocid AND i.estado LIKE 'CONVOCADO%') AS abierto
+            FROM plata.procesos p WHERE NOT monto_informado)""").fetchone()
+    max_prov, sin_cambio = con.execute("""SELECT
+        (SELECT max(n) FROM (SELECT count(*) n FROM plata.adjudicacion_proveedor GROUP BY ocid, id_adjudicacion)),
+        (SELECT count(*) FROM plata.adjudicaciones WHERE monto IS NOT NULL AND monto_pen IS NULL)""").fetchone()
+    repite = dict((t, (n, m)) for t, n, m in con.execute("""
+        SELECT tipo_proveedor, count(*), count(*) FILTER (n > 1) FROM (
+            SELECT id_proveedor, count(*) n FROM oro.fct_adjudicacion GROUP BY 1)
+        JOIN oro.dim_proveedor USING (id_proveedor) GROUP BY 1""").fetchall())
+    # Nombre normalizado: sin tildes, signos ni la palabra "consorcio"
+    nombres_rep, codigos_rep = con.execute("""
+        SELECT count(*), sum(n)::BIGINT FROM (SELECT count(*) n FROM (
+            SELECT trim(regexp_replace(regexp_replace(upper(strip_accents(nombre)), '[^A-Z0-9]+', ' ', 'g'),
+                        '^(EL )?CONSORCIO | CONSORCIO$', '', 'g')) k
+            FROM oro.dim_proveedor WHERE es_consorcio AND nombre NOT LIKE '[TEXTO%') GROUP BY k HAVING n > 1)""").fetchone()
+    otro_anio = con.execute(f"""SELECT count(*) FROM bronce
+        WHERE left(json_extract_string(documento, '$.date'), 4) <> '{c.ANIO}'""").fetchone()[0]
+
+    general, obras, resto = [float(x[3].split()[0]) for x in cuotas[:4]], cuotas[4], cuotas[5]
+    dif_items = medido["Ítems"] - CONTROL_MARZO["Ítems"]
+    exigir(min(general) > 50, "más de la mitad del dinero va a consorcios en todos los recuentos generales")
+    exigir(float(obras[3].split()[0]) > 50 > float(resto[3].split()[0]), "la mayoría de consorcios se debe a las obras")
+    exigir(max_prov == 1, "ninguna adjudicación tiene más de un proveedor")
+    exigir(repite["consorcio"][1] == 0, "ningún código de consorcio gana más de una vez")
+    exigir(cero == cero_adj + cero_abierto, "todo proceso sin monto ni adjudicación tiene ítems convocados")
+    exigir(otro_anio == 0, "el archivo agrupa por fecha de actualización")
+    exigir(ab_fin > ab_ini, "los últimos meses tienen más procesos abiertos que los primeros")
+    exigir(rep < dif_items < medido["Ítems"] - solo_conv, "la diferencia de ítems de marzo no se explica por repetidos")
+    exigir(corte.day < 28, "el último mes está incompleto")
+    exigir(repite["empresa"][1] > 0, "hay empresas que ganan más de una vez")
+
     cuenta = {e: sum(r["estado"] == e for r in res) for e in ICONO}
     avisos = sorted((r for r in res if r["estado"] == "advertencia"), key=lambda r: -r["malas"])
     fuente = sorted((r for r in res if r["clase"] == "fuente"), key=lambda r: -r["malas"])
@@ -122,11 +172,15 @@ y {cuenta["error"]} son errores.**
 {tabla(["Regla", "Incumplen", "Revisadas", "%"],
        [(r["regla"], r["malas"], r["total"], f"{100 * r['malas'] / r['total']:.2f} %") for r in avisos])}
 
-**Los montos en cero son esperables, no un descuido.** La
+**Montos en cero: {cero:,} procesos, y la reserva explica casi todos, no todos.** La
 [política de publicación del OECE](https://contratacionesabiertas.oece.gob.pe/downloads/politica_publicacion.pdf)
 (sección "Exclusiones y Omisiones") indica que esos campos valen cero hasta la buena pro, y cita el numeral 53.4 del
 artículo 53 del Reglamento de la Ley 32069: no es obligatorio dar a conocer la cuantía durante la selección, salvo que
 sirva de referencia para presentar ofertas. La cita se tomó de la política, no del texto del Reglamento.
+
+- **{cero_abierto:,}** no tienen adjudicación y mantienen algún ítem convocado: es lo que se espera con la reserva.
+- **{cero_adj:,}** ya tienen al menos una adjudicación y siguen en cero. La reserva no basta para explicarlos y no se
+  conoce la causa.
 
 ## Archivos cargados
 
@@ -140,13 +194,15 @@ El archivo "2026" agrupa por fecha de actualización, no de convocatoria: trae {
 
 {tabla(cabecera_mes, meses)}
 
-- **Octubre está incompleto**: la recolección es del 4 de octubre. Faltan noviembre y diciembre.
-- **Los últimos meses no son comparables con los primeros**: muchos procesos seguían abiertos. Tienen menos desiertos y
-  contratos porque aún no terminaban, no porque hayan ido mejor.
+- **{MESES[corte.month - 1].capitalize()} está incompleto**: los datos llegan al {fecha}.
+  Meses sin datos: {", ".join(faltan) or "ninguno"}.
+- **Los últimos meses no son comparables con los primeros**: en {mes_fin}, el {ab_fin:.0f} % de los procesos
+  tenía ítems abiertos, frente al {ab_ini:.0f} % en {mes_ini}.
+  Tener menos desiertos o contratos no indica que hayan ido mejor.
 
 ## Comparación con los valores de control (marzo 2026)
 
-{tabla(["Medida", "Portal, 28 dic", "Este proyecto, 4 oct", "Diferencia", "%"],
+{tabla(["Medida", "Portal, 28 dic", f"Este proyecto, {corte.day} {MESES[corte.month - 1][:3]}", "Diferencia", "%"],
        [(k, v, medido[k], f"{medido[k] - v:+,}", f"{100 * (medido[k] - v) / v:+.2f} %") for k, v in CONTROL_MARZO.items()])}
 
 Llama la atención que la foto antigua tenga más ítems. Lo que se pudo comprobar:
@@ -162,7 +218,18 @@ Llama la atención que la foto antigua tenga más ítems. Lo que se pudo comprob
 Solo adjudicaciones **vigentes**: todos sus ítems están contratados, consentidos o adjudicados. El portal conserva también
 las de ítems que después se anularon, quedaron desiertos o están en apelación; sumarlas inflaría el total.
 
-{tabla(["Tipo", "Ganadores distintos", "Adjudicaciones", "Millones de soles"], ganadores)}
+{tabla(["Tipo", "Códigos distintos", "Adjudicaciones", "Millones de soles"], ganadores)}
+
+**No compares los códigos distintos de consorcios con los de empresas.** El RUC de una empresa es siempre el mismo; el código
+de un consorcio parece asignarse de nuevo en cada participación:
+
+- Contando todas las adjudicaciones, de {repite["consorcio"][0]:,} códigos de consorcio,
+  {repite["consorcio"][1]} ganan más de una vez.
+  De {repite["empresa"][0]:,} empresas, lo hacen {repite["empresa"][1]:,}.
+- {nombres_rep:,} nombres de consorcio, ya normalizados, aparecen con más de un código ({codigos_rep:,} códigos en total).
+  Un mismo nombre tampoco prueba que sea el mismo consorcio.
+
+Con estos datos **no se sabe cuántas veces gana un mismo consorcio ni qué empresas lo integran**.
 
 ### ¿Cuánto del dinero va a consorcios?
 
@@ -171,8 +238,9 @@ las de ítems que después se anularon, quedaron desiertos o están en apelació
 
 La conclusión "más de la mitad del dinero" se mantiene en todos los recuentos generales, pero **se debe a las obras**. Fuera
 de las obras, los consorcios reciben una parte mucho menor. Ninguna adjudicación tiene más de un proveedor, así que nada se
-cuenta dos veces por ese motivo. Todo está en soles; los montos sin tipo de cambio publicado quedan fuera. Es una descripción
-de lo publicado hasta el 4 de octubre, no una prueba de que asociarse aumente la probabilidad de ganar.
+cuenta dos veces por ese motivo. Todo está en soles; quedan fuera {sin_cambio} montos sin tipo de
+cambio publicado. Es una descripción de lo publicado hasta el {fecha},
+no una prueba de que asociarse aumente la probabilidad de ganar.
 
 ## Todos los controles
 
@@ -183,6 +251,17 @@ de lo publicado hasta el 4 de octubre, no una prueba de que asociarse aumente la
 
 {tabla(["Tabla", "Filas"], tablas)}
 """, encoding="utf-8")
+    # El README se escribe a mano: avisa si alguna de sus cifras quedo vieja.
+    especial = con.execute("""SELECT count(*) FROM plata.contratos t JOIN plata.procesos p USING (ocid)
+        WHERE t.fecha_firma < coalesce(p.fecha_convocatoria, p.fecha_publicacion::DATE)
+          AND p.procedimiento = 'Regímen Especial'""").fetchone()[0]  # escrito asi en la fuente
+    cifras = [f"{n:,}" for _, n in tablas if _.startswith("oro.")] + [f"{x:,}" for x in (
+        cero, cero_abierto, cero_adj, especial, repite["consorcio"][0], repite["empresa"][1])]
+    cifras += [f"{float(x[3].split()[0]):.0f} %" for x in (cuotas[1], obras, resto)] + [fecha]
+    cifras += [f"{next(r['malas'] for r in res if 'se firma antes' in r['regla']):,}", f"{len(res)}: pasan {cuenta['pasa']}"]
+    viejas = [x for x in cifras if x not in (c.RAIZ / "README.md").read_text(encoding="utf-8")]
+    if viejas:
+        print("AVISO: el README no contiene estas cifras actuales:", viejas)
     print(f"Reporte listo: {cuenta}")
 
 

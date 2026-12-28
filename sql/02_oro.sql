@@ -13,10 +13,16 @@ FROM range(
 -- Grano: una entidad compradora.
 CREATE TABLE oro.dim_entidad AS SELECT * FROM plata.entidades;
 
--- Grano: un ganador (empresa, consorcio, persona seudonimizada u otro). Sin RUC de personas.
+-- Grano: un CODIGO de ganador (empresa, consorcio, persona seudonimizada u otro). Sin RUC de personas.
+-- OJO con los consorcios: el SEACE les da un codigo nuevo en cada participacion, asi que el
+-- codigo NO identifica a un mismo consorcio a lo largo del tiempo. Con estos datos no se sabe
+-- cuantas veces gana un consorcio ni quienes lo integran. Contar "ganadores distintos" solo es
+-- valido para empresas y personas, y no es comparable con el conteo de consorcios.
 CREATE TABLE oro.dim_proveedor AS
 SELECT * FROM plata.proveedores
 UNION ALL SELECT 'SIN-PROVEEDOR', 'no_publicado', false, NULL, 'Sin proveedor publicado';
+COMMENT ON TABLE oro.dim_proveedor IS
+    'Un codigo de ganador por fila. El codigo de consorcio cambia en cada participacion: no identifica a un mismo consorcio.';
 
 -- Grano: una combinacion de procedimiento, metodo OCDS y categoria.
 CREATE TABLE oro.dim_procedimiento AS
