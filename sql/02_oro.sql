@@ -30,18 +30,24 @@ SELECT row_number() OVER (ORDER BY procedimiento, metodo_ocds, categoria)::INTEG
 FROM (SELECT DISTINCT procedimiento, metodo_ocds, categoria FROM plata.procesos);
 
 -- Grano: un proceso de contratacion.
+-- esta_cerrado: ningun item sigue abierto. Abierto = convocado o suspendido (active en
+-- OCDS), en apelacion, devuelto a una etapa anterior, a la espera de que se registre un
+-- efecto, o sin estado. La tasa de desiertos solo tiene sentido sobre procesos cerrados.
 CREATE TABLE oro.fct_proceso AS
 SELECT p.ocid, p.id_entidad, d.id_procedimiento,
        p.fecha_publicacion::DATE AS fecha_publicacion, p.mes_origen,
        p.monto_pen, p.monto_informado, p.n_participantes_publicados,
-       i.n_items, i.n_items_desiertos, i.n_items_desiertos > 0 AS tiene_desierto
+       i.n_items, i.n_items_desiertos, i.n_items_desiertos > 0 AS tiene_desierto,
+       i.n_items_abiertos, i.n_items_abiertos = 0 AS esta_cerrado
 FROM plata.procesos p
 JOIN oro.dim_procedimiento d
   ON d.procedimiento IS NOT DISTINCT FROM p.procedimiento
  AND d.metodo_ocds IS NOT DISTINCT FROM p.metodo_ocds
  AND d.categoria IS NOT DISTINCT FROM p.categoria
 LEFT JOIN (SELECT ocid, count(*) AS n_items,
-                  count(*) FILTER (estado = 'DESIERTO') AS n_items_desiertos
+                  count(*) FILTER (estado = 'DESIERTO') AS n_items_desiertos,
+                  count(*) FILTER (estado IS NULL OR estado_ocds = 'active' OR estado IN (
+                      'APELADO', 'RETROTRAIDO_POR_RESOLUCION', 'PENDIENTE_DE_REGISTRO_DE_EFECTO')) AS n_items_abiertos
            FROM plata.items GROUP BY ocid) i USING (ocid);
 
 -- Grano: un item dentro de un proceso. No sumar con fct_proceso: es el mismo dinero.

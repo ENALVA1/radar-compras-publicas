@@ -61,7 +61,8 @@ def mundo(tmp_path, monkeypatch):
     """Carpeta temporal con la misma forma que data/. Devuelve una funcion que corre el pipeline."""
     for nombre, ruta in {
         "RAW": "raw", "PROCESADO": "p", "BRONCE": "p/bronce", "BASE": "p/radar.duckdb",
-        "CANDIDATA": "p/candidata.duckdb", "CONTROLES": "p/controles.json", "CLAVE": "secreto/hmac.key",
+        "CANDIDATA": "p/candidata.duckdb", "CONTROLES": "p/controles.json",
+        "NUBE": "nube", "TABLERO": "tablero", "CLAVE": "secreto/hmac.key",
         "MANIFIESTO": "manifiesto.json",
     }.items():
         monkeypatch.setattr(config, nombre, tmp_path / ruta)

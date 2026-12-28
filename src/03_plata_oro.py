@@ -96,32 +96,40 @@ def tokens(texto):
     return [w for w in re.split(r"[^A-Z0-9]+", sin_tildes) if w]
 
 
-def retirar_nombres_globales(con):
-    """Segunda barrera: nombre completo de CUALQUIER persona del anio, en orden
-    'apellidos nombres' o 'nombres apellidos', aunque participe en otro proceso."""
+def frases_de_personas(con):
+    """Nombres completos (3 a 6 palabras) de las personas del anio, en orden
+    'apellidos nombres' y 'nombres apellidos'."""
     frases = set()
     for (n,) in con.execute("""SELECT DISTINCT nombre FROM participante JOIN mapa_id ON id = id_original
                                WHERE tipo_proveedor = 'persona_natural'""").fetchall():
         w = tokens(n)
         if 3 <= len(w) <= 6:
             frases |= {" ".join(w), " ".join(w[2:] + w[:2])}
+    return frases
+
+
+def contiene_nombre(texto, frases):
+    w = tokens(texto)
+    return any(" ".join(w[i:i + k]) in frases for k in (3, 4, 5, 6) for i in range(len(w) - k + 1))
+
+
+def retirar_nombres_globales(con):
+    """Segunda barrera: retira el texto si nombra a CUALQUIER persona del anio,
+    aunque participe en otro proceso."""
+    frases = frases_de_personas(con)
     for tabla, col in (("procesos", "nomenclatura"), ("procesos", "descripcion"),
                        ("items", "descripcion"), ("proveedores", "nombre")):
-        malos = []
-        for (t,) in con.execute(f"SELECT DISTINCT {col} FROM plata.{tabla} WHERE {col} IS NOT NULL").fetchall():
-            w = tokens(t)
-            if any(" ".join(w[i:i + k]) in frases for k in (3, 4, 5, 6) for i in range(len(w) - k + 1)):
-                malos.append(t)
+        textos = con.execute(f"SELECT DISTINCT {col} FROM plata.{tabla} WHERE {col} IS NOT NULL").fetchall()
+        malos = [t for (t,) in textos if contiene_nombre(t, frases)]
         if malos:
             con.execute(f"UPDATE plata.{tabla} SET {col} = ? WHERE list_contains(?, {col})", [RETIRADO, malos])
         n = con.execute(f"SELECT count(*) FROM plata.{tabla} WHERE {col} = ?", [RETIRADO]).fetchone()[0]
         print(f"textos retirados en {tabla}.{col}: {n} ({len(malos)} por busqueda global)")
 
 
-def main():
-    nueva = c.CANDIDATA
-    nueva.unlink(missing_ok=True)
-    con = duckdb.connect(str(nueva), config=c.LIMITES)
+def preparar(con):
+    """Crea en la sesion lo comun a plata y a los archivos para la nube: procesos
+    crudos sin repetir, mapa de seudonimos, macros de limpieza y nombres por proceso."""
     # Si un proceso llega por dos fuentes, queda la version actualizada mas reciente.
     con.execute(f"""
         CREATE TEMP TABLE crudo AS
@@ -159,6 +167,12 @@ def main():
         FROM participante JOIN mapa_id ON id = id_original
         WHERE tipo_proveedor IN ('persona_natural', 'otro') GROUP BY ocid""")
 
+
+def main():
+    nueva = c.CANDIDATA
+    nueva.unlink(missing_ok=True)
+    con = duckdb.connect(str(nueva), config=c.LIMITES)
+    preparar(con)
     con.execute((c.SQL / "01_plata.sql").read_text(encoding="utf-8"))
     retirar_nombres_globales(con)
     con.execute((c.SQL / "02_oro.sql").read_text(encoding="utf-8"))

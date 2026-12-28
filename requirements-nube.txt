@@ -1,0 +1,2 @@
+# Solo para subir y ejecutar en Databricks (no lo necesitan las pruebas)
+databricks-sdk==0.180.0
