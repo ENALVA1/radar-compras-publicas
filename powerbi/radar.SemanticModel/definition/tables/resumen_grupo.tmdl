@@ -1,0 +1,48 @@
+/// Mes, procedimiento y grupo de catalogo. Solo procesos cerrados
+table resumen_grupo
+
+	column mes
+		dataType: dateTime
+		formatString: mmm yyyy
+		isHidden
+		summarizeBy: none
+		sourceColumn: mes
+
+	column id_procedimiento
+		dataType: int64
+		formatString: #,0
+		isHidden
+		summarizeBy: none
+		sourceColumn: id_procedimiento
+
+	column grupo
+		dataType: string
+		summarizeBy: none
+		sourceColumn: grupo
+
+	column tiene_grupo
+		dataType: boolean
+		isHidden
+		summarizeBy: none
+		sourceColumn: tiene_grupo
+
+	column items_cerrados
+		dataType: int64
+		formatString: #,0
+		summarizeBy: none
+		sourceColumn: items_cerrados
+
+	column items_desiertos
+		dataType: int64
+		formatString: #,0
+		summarizeBy: none
+		sourceColumn: items_desiertos
+
+	partition resumen_grupo = m
+		mode: import
+		source =
+				let
+				    Origen = Parquet.Document(File.Contents(CarpetaDatos & "resumen_grupo.parquet")),
+				    Tipos = Table.TransformColumnTypes(Origen, {{"mes", type date}, {"id_procedimiento", Int64.Type}, {"grupo", type text}, {"tiene_grupo", type logical}, {"items_cerrados", Int64.Type}, {"items_desiertos", Int64.Type}})
+				in
+				    Tipos

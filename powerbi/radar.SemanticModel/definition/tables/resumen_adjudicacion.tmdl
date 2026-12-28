@@ -1,0 +1,43 @@
+/// Mes, procedimiento y tipo de ganador. Solo adjudicaciones vigentes
+table resumen_adjudicacion
+
+	column mes
+		dataType: dateTime
+		formatString: mmm yyyy
+		isHidden
+		summarizeBy: none
+		sourceColumn: mes
+
+	column id_procedimiento
+		dataType: int64
+		formatString: #,0
+		isHidden
+		summarizeBy: none
+		sourceColumn: id_procedimiento
+
+	column tipo_ganador
+		dataType: string
+		summarizeBy: none
+		sourceColumn: tipo_ganador
+
+	column adjudicaciones
+		dataType: int64
+		formatString: #,0
+		summarizeBy: none
+		sourceColumn: adjudicaciones
+
+	column monto_pen
+		dataType: double
+		formatString: #,0
+		isHidden
+		summarizeBy: none
+		sourceColumn: monto_pen
+
+	partition resumen_adjudicacion = m
+		mode: import
+		source =
+				let
+				    Origen = Parquet.Document(File.Contents(CarpetaDatos & "resumen_adjudicacion.parquet")),
+				    Tipos = Table.TransformColumnTypes(Origen, {{"mes", type date}, {"id_procedimiento", Int64.Type}, {"tipo_ganador", type text}, {"adjudicaciones", Int64.Type}, {"monto_pen", type number}})
+				in
+				    Tipos

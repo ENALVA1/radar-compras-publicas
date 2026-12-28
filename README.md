@@ -8,7 +8,7 @@ listos para responder ese tipo de preguntas.
 |---|---|
 | Compras analizadas | 57,256 procesos y 65,455 ítems, convocados entre enero y el 4 de octubre de 2026 |
 | Comprobaciones sobre los datos | 57: pasan 44, hay 13 advertencias y ningún error |
-| Pruebas automáticas del código | 61, con datos inventados |
+| Pruebas automáticas del código | 66, con datos inventados |
 | Herramientas | Python, SQL, PySpark, DuckDB, Databricks (Delta Lake), pytest y GitHub Actions |
 
 ## Qué problema resuelve
@@ -113,7 +113,12 @@ Después se pueden generar los archivos sin datos personales para la nube y las 
 .venv\Scripts\python -I src\07_exportar_tablero.py
 ```
 
-El [diseño del tablero](docs/diseno_tablero.md) está documentado; el archivo de Power BI todavía no existe.
+El tablero está en `powerbi/`, en formato de texto (PBIP), y falta revisarlo abierto en Power BI. Su
+[diseño](docs/diseno_tablero.md) incluye los valores de control. Este comando crea una copia local con la ruta de los datos:
+
+```powershell
+.venv\Scripts\python -I src\11_tablero.py preparar
+```
 
 Para usar Databricks hace falta una cuenta propia y un perfil llamado `radar` en `~/.databrickscfg`, con la dirección del
 espacio de trabajo y `auth_type = external-browser`:

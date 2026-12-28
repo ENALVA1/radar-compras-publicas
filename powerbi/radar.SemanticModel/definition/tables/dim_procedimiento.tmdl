@@ -1,0 +1,28 @@
+/// Un procedimiento, metodo y tipo de compra
+table dim_procedimiento
+
+	column id_procedimiento
+		dataType: int64
+		formatString: #,0
+		isHidden
+		summarizeBy: none
+		sourceColumn: id_procedimiento
+
+	column procedimiento
+		dataType: string
+		summarizeBy: none
+		sourceColumn: procedimiento
+
+	column tipo_compra
+		dataType: string
+		summarizeBy: none
+		sourceColumn: tipo_compra
+
+	partition dim_procedimiento = m
+		mode: import
+		source =
+				let
+				    Origen = Parquet.Document(File.Contents(CarpetaDatos & "dim_procedimiento.parquet")),
+				    Tipos = Table.TransformColumnTypes(Origen, {{"id_procedimiento", Int64.Type}, {"procedimiento", type text}, {"tipo_compra", type text}})
+				in
+				    Tipos

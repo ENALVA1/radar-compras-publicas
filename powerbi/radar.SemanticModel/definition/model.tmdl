@@ -1,0 +1,18 @@
+model Model
+	culture: es-PE
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	sourceQueryCulture: es-PE
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation __PBI_TimeIntelligenceEnabled = 0
+
+ref table Medidas
+ref table dim_mes
+ref table dim_entidad
+ref table dim_procedimiento
+ref table hecho_proceso
+ref table resumen_adjudicacion
+ref table resumen_grupo
+ref table calidad_controles

@@ -1,0 +1,34 @@
+/// Un mes de convocatoria
+table dim_mes
+
+	column mes
+		dataType: dateTime
+		formatString: mmm yyyy
+		summarizeBy: none
+		sourceColumn: mes
+
+	column etiqueta
+		dataType: string
+		summarizeBy: none
+		sortByColumn: mes
+		sourceColumn: etiqueta
+
+	column esta_incompleto
+		dataType: boolean
+		summarizeBy: none
+		sourceColumn: esta_incompleto
+
+	column nombre
+		dataType: string
+		summarizeBy: none
+		sortByColumn: mes
+		sourceColumn: nombre
+
+	partition dim_mes = m
+		mode: import
+		source =
+				let
+				    Origen = Parquet.Document(File.Contents(CarpetaDatos & "dim_mes.parquet")),
+				    Tipos = Table.TransformColumnTypes(Origen, {{"mes", type date}, {"etiqueta", type text}, {"esta_incompleto", type logical}, {"nombre", type text}})
+				in
+				    Tipos

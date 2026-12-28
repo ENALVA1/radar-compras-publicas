@@ -1,0 +1,44 @@
+/// Un control de calidad
+table calidad_controles
+
+	column regla
+		dataType: string
+		summarizeBy: none
+		sourceColumn: regla
+
+	column clase
+		dataType: string
+		summarizeBy: none
+		sourceColumn: clase
+
+	column resultado
+		dataType: string
+		summarizeBy: none
+		sourceColumn: resultado
+
+	column filas_con_problema
+		dataType: int64
+		formatString: #,0
+		summarizeBy: none
+		sourceColumn: filas_con_problema
+
+	column filas_revisadas
+		dataType: int64
+		formatString: #,0
+		summarizeBy: none
+		sourceColumn: filas_revisadas
+
+	column conteo_en_original
+		dataType: int64
+		formatString: #,0
+		summarizeBy: none
+		sourceColumn: conteo_en_original
+
+	partition calidad_controles = m
+		mode: import
+		source =
+				let
+				    Origen = Parquet.Document(File.Contents(CarpetaDatos & "calidad_controles.parquet")),
+				    Tipos = Table.TransformColumnTypes(Origen, {{"regla", type text}, {"clase", type text}, {"resultado", type text}, {"filas_con_problema", Int64.Type}, {"filas_revisadas", Int64.Type}, {"conteo_en_original", Int64.Type}})
+				in
+				    Tipos

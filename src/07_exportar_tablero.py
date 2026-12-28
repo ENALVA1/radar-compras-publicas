@@ -33,18 +33,25 @@ GRUPOS = {
 
 TABLAS = {
     "dim_mes": """SELECT DISTINCT (mes_origen || '-01')::DATE AS mes, mes_origen AS etiqueta,
-            mes_origen = '{mes_corte}' AS esta_incompleto FROM oro.fct_proceso ORDER BY 1""",
+            mes_origen = '{mes_corte}' AS esta_incompleto,
+            ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'][month(mes)]
+            || CASE WHEN mes_origen = '{mes_corte}' THEN '*' ELSE '' END AS nombre FROM oro.fct_proceso ORDER BY 1""",
     "dim_entidad": """SELECT row_number() OVER (ORDER BY id_entidad)::INTEGER AS id_entidad, nombre AS entidad,
             coalesce(departamento, 'Sin dato') AS departamento FROM oro.dim_entidad""",
     "dim_procedimiento": """SELECT id_procedimiento, coalesce(procedimiento, 'Sin dato') AS procedimiento,
             CASE categoria WHEN 'goods' THEN 'Bienes' WHEN 'services' THEN 'Servicios' WHEN 'works' THEN 'Obras' END
             AS tipo_compra FROM oro.dim_procedimiento""",
-    # Grano: un proceso
-    "hecho_proceso": """SELECT row_number() OVER (ORDER BY ocid)::INTEGER AS id_proceso,
-            (mes_origen || '-01')::DATE AS mes, e.n AS id_entidad, id_procedimiento, monto_pen, monto_informado,
-            esta_cerrado, tiene_desierto
-            FROM oro.fct_proceso JOIN (SELECT id_entidad, row_number() OVER (ORDER BY id_entidad)::INTEGER AS n
-                                       FROM oro.dim_entidad) e USING (id_entidad)""",
+    # Grano: un proceso. es_reconvocatoria: segunda convocatoria o posterior. es_monto_repetido: otro registro
+    # tiene la misma entidad, nomenclatura, descripcion y monto (ver docs/reconvocatorias.md).
+    "hecho_proceso": r"""SELECT row_number() OVER (ORDER BY f.ocid)::INTEGER AS id_proceso,
+            (f.mes_origen || '-01')::DATE AS mes, e.n AS id_entidad, id_procedimiento, f.monto_pen, f.monto_informado,
+            esta_cerrado, tiene_desierto,
+            coalesce(TRY_CAST(regexp_extract(nomenclatura, '-(\d+)$', 1) AS INTEGER), 1) > 1 AS es_reconvocatoria,
+            f.monto_pen IS NOT NULL AND row_number() OVER (
+                PARTITION BY f.id_entidad, nomenclatura, descripcion, f.monto_pen ORDER BY f.ocid) > 1 AS es_monto_repetido
+            FROM oro.fct_proceso f JOIN plata.procesos p ON p.ocid = f.ocid
+            JOIN (SELECT id_entidad, row_number() OVER (ORDER BY id_entidad)::INTEGER AS n
+                  FROM oro.dim_entidad) e ON e.id_entidad = f.id_entidad""",
     # Grano: mes, procedimiento y tipo de ganador. Solo adjudicaciones vigentes.
     "resumen_adjudicacion": """SELECT (mes_origen || '-01')::DATE AS mes, f.id_procedimiento,
             CASE tipo_proveedor WHEN 'empresa' THEN 'Empresa' WHEN 'consorcio' THEN 'Consorcio'
@@ -56,6 +63,7 @@ TABLAS = {
     # Grano: mes, procedimiento y grupo de catalogo. Solo items de procesos cerrados.
     "resumen_grupo": """SELECT (mes_origen || '-01')::DATE AS mes, i.id_procedimiento,
             CASE WHEN codigo_cubso IS NULL THEN 'Sin código de catálogo' ELSE coalesce(g.grupo, 'Otros grupos') END AS grupo,
+            g.grupo IS NOT NULL AS tiene_grupo,
             count(*)::INTEGER AS items_cerrados, (count(*) FILTER (es_desierto))::INTEGER AS items_desiertos
             FROM oro.fct_item i JOIN oro.fct_proceso USING (ocid) LEFT JOIN grupos g ON g.codigo = left(codigo_cubso, 2)
             WHERE esta_cerrado GROUP BY ALL""",
@@ -156,11 +164,14 @@ def disenar(con, filas):
     calidad = q("SELECT resultado, count(*) FROM calidad_controles GROUP BY 1 ORDER BY 2 DESC")
     avisos = q("""SELECT regla, filas_con_problema, 100.0 * filas_con_problema / filas_revisadas FROM calidad_controles
                   WHERE resultado = 'Advertencia' ORDER BY 2 DESC LIMIT 5""")
+    repetido, otra = q("""SELECT sum(monto_pen) FILTER (es_monto_repetido) / 1e6, count(*) FILTER (es_reconvocatoria)
+        FROM hecho_proceso""")[0]
+    fuera = q("SELECT sum(items_cerrados)::BIGINT FROM resumen_grupo WHERE NOT tiene_grupo")[0][0]
     corte = c.fecha_recoleccion()
 
     (c.DOCS / "diseno_tablero.md").write_text(f"""# Diseño del tablero
 
-Generado por `src/07_exportar_tablero.py`. Es una **propuesta**: el archivo de Power BI todavía no existe. Los valores de
+Generado por `src/07_exportar_tablero.py`. El tablero está en `powerbi/`, en formato de texto. Los valores de
 control salen de DuckDB sobre las mismas tablas que leerá Power BI: si una tarjeta no los muestra, algo está mal.
 
 Datos hasta el {corte.day}/{corte.month}/{corte.year}. El último mes está incompleto.
@@ -207,31 +218,8 @@ categoría cada uno, sin nombre ni código.
 
 ## Medidas DAX
 
-```dax
-Procesos = COUNTROWS ( hecho_proceso )
-Monto convocado = SUM ( hecho_proceso[monto_pen] )
-Entidades = DISTINCTCOUNT ( hecho_proceso[id_entidad] )
-% sin monto = DIVIDE ( CALCULATE ( [Procesos], hecho_proceso[monto_informado] = FALSE () ), [Procesos] )
-
-Procesos cerrados = CALCULATE ( [Procesos], hecho_proceso[esta_cerrado] = TRUE () )
-Tasa simple = DIVIDE ( CALCULATE ( [Procesos], hecho_proceso[tiene_desierto] = TRUE () ), [Procesos] )
-Tasa de desiertos =
-    IF ( [Procesos cerrados] >= {MINIMO},
-        DIVIDE ( CALCULATE ( [Procesos cerrados], hecho_proceso[tiene_desierto] = TRUE () ), [Procesos cerrados] ) )
-
-Items cerrados = SUM ( resumen_grupo[items_cerrados] )
-Tasa por item =
-    IF ( [Items cerrados] >= {MINIMO}, DIVIDE ( SUM ( resumen_grupo[items_desiertos] ), [Items cerrados] ) )
-
-Adjudicaciones = SUM ( resumen_adjudicacion[adjudicaciones] )
-Monto adjudicado = SUM ( resumen_adjudicacion[monto_pen] )
-% del monto = DIVIDE ( [Monto adjudicado], CALCULATE ( [Monto adjudicado], ALL ( resumen_adjudicacion[tipo_ganador] ) ) )
-% de adjudicaciones =
-    DIVIDE ( [Adjudicaciones], CALCULATE ( [Adjudicaciones], ALL ( resumen_adjudicacion[tipo_ganador] ) ) )
-
-Controles = COUNTROWS ( calidad_controles )
-% de filas con problema = DIVIDE ( SUM ( calidad_controles[filas_con_problema] ), SUM ( calidad_controles[filas_revisadas] ) )
-```
+Están en [Medidas.tmdl](../powerbi/radar.SemanticModel/definition/tables/Medidas.tmdl), con su descripción. Los títulos y las
+notas que llevan cifras también son medidas, para que se actualicen con los datos.
 
 Con menos de {MINIMO} casos cerrados, la tasa queda en blanco: un solo caso la movería demasiado.
 
@@ -248,7 +236,8 @@ Con menos de {MINIMO} casos cerrados, la tasa queda en blanco: un solo caso la m
 
 {tabla(["Departamento (5 mayores)", "Procesos", "Millones de soles"], montos_depto)}
 
-Nota visible en la página: "Es el monto convocado, no el pagado. Los procesos sin monto publicado no suman".
+**El monto convocado está inflado:** S/ {repetido:,.1f} millones repiten la entidad, el nombre, la descripción y el monto de
+otro registro ([detalle](reconvocatorias.md)). La página lo advierte en una nota.
 
 ## Página 2. ¿Quién gana?
 
@@ -280,6 +269,9 @@ Nota visible: "Un consorcio recibe un código nuevo en cada participación. No s
 
 {tabla(["Departamento", "Procesos", "Tasa simple %", "Cerrados", "Tasa sobre cerrados %"], depto)}
 
+El gráfico muestra los 12 grupos con mayor tasa. Deja fuera {fuera:,} ítems sin código o de grupos pequeños, y lo dice en una
+nota. La tasa es **por convocatoria, no por compra**: {otra:,} procesos son una segunda convocatoria o posterior.
+
 Los nombres de los grupos son etiquetas nuestras sobre los dos primeros dígitos del código, no nombres oficiales. La
 diferencia de los combustibles no se debe solo al procedimiento: dentro de Subasta Inversa Electrónica, y sin contar ítems
 sin código, es de {subasta[True]:.1f} % frente a {subasta[False]:.1f} % del resto.
@@ -301,7 +293,10 @@ que hay pocos proveedores; estos datos no lo distinguen".
 ## Reglas de presentación
 
 - Ordenar las barras de mayor a menor y mostrar siempre el número de casos junto a cada tasa.
-- Marcar el último mes como incompleto con `esta_incompleto`.
+- Marcar el último mes como incompleto con un asterisco.
+- Filtros de tipo de compra y mes en las páginas 1 a 3; departamento solo en la 1, donde filtra todos los gráficos.
+- Un color principal (verde azulado). Los tipos de ganador tienen color propio y los que quedan juntos se distinguen con
+  daltonismo rojo-verde, comprobado con una simulación.
 - No mostrar un ranking de entidades por tasa ni usar rojo para señalar entidades o departamentos.
 - Pie en todas las páginas: "Fuente: OECE, a través de Open Contracting Partnership, CC BY 4.0. Datos transformados".
 """, encoding="utf-8")  # noqa: E501  (las filas de una tabla Markdown no se pueden partir)

@@ -1,0 +1,4 @@
+# Estado local y copia de los datos que guarda Power BI: no se versionan
+**/.pbi/
+*.abf
+*.pbix

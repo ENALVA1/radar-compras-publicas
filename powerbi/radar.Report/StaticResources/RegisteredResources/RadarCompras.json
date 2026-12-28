@@ -1,0 +1,33 @@
+{
+  "name": "RadarCompras",
+  "dataColors": [
+    "#0B7A83",
+    "#D39A1E",
+    "#B49AD8",
+    "#55565C",
+    "#C9CDD2",
+    "#4F8E94",
+    "#8A6410",
+    "#5E4A85"
+  ],
+  "background": "#FFFFFF",
+  "foreground": "#1E2B33",
+  "tableAccent": "#0B7A83",
+  "textClasses": {
+    "label": {
+      "color": "#5B6770",
+      "fontFace": "Segoe UI",
+      "fontSize": 10
+    },
+    "title": {
+      "color": "#1E2B33",
+      "fontFace": "Segoe UI Semibold",
+      "fontSize": 12
+    },
+    "callout": {
+      "color": "#1E2B33",
+      "fontFace": "Segoe UI Semibold",
+      "fontSize": 24
+    }
+  }
+}

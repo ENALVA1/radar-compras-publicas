@@ -1,0 +1,2 @@
+/// Carpeta data\tablero del proyecto, terminada en \. src/11_tablero.py pone la ruta real en una copia local.
+expression CarpetaDatos = "C:\ruta\al\proyecto\data\tablero\" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]

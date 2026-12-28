@@ -1,0 +1,27 @@
+relationship hecho_proceso_mes
+	fromColumn: hecho_proceso.mes
+	toColumn: dim_mes.mes
+
+relationship resumen_adjudicacion_mes
+	fromColumn: resumen_adjudicacion.mes
+	toColumn: dim_mes.mes
+
+relationship resumen_grupo_mes
+	fromColumn: resumen_grupo.mes
+	toColumn: dim_mes.mes
+
+relationship hecho_proceso_id_procedimiento
+	fromColumn: hecho_proceso.id_procedimiento
+	toColumn: dim_procedimiento.id_procedimiento
+
+relationship resumen_adjudicacion_id_procedimiento
+	fromColumn: resumen_adjudicacion.id_procedimiento
+	toColumn: dim_procedimiento.id_procedimiento
+
+relationship resumen_grupo_id_procedimiento
+	fromColumn: resumen_grupo.id_procedimiento
+	toColumn: dim_procedimiento.id_procedimiento
+
+relationship hecho_proceso_id_entidad
+	fromColumn: hecho_proceso.id_entidad
+	toColumn: dim_entidad.id_entidad

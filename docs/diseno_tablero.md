@@ -1,6 +1,6 @@
 # Diseño del tablero
 
-Generado por `src/07_exportar_tablero.py`. Es una **propuesta**: el archivo de Power BI todavía no existe. Los valores de
+Generado por `src/07_exportar_tablero.py`. El tablero está en `powerbi/`, en formato de texto. Los valores de
 control salen de DuckDB sobre las mismas tablas que leerá Power BI: si una tarjeta no los muestra, algo está mal.
 
 Datos hasta el 4/10/2026. El último mes está incompleto.
@@ -63,31 +63,8 @@ categoría cada uno, sin nombre ni código.
 
 ## Medidas DAX
 
-```dax
-Procesos = COUNTROWS ( hecho_proceso )
-Monto convocado = SUM ( hecho_proceso[monto_pen] )
-Entidades = DISTINCTCOUNT ( hecho_proceso[id_entidad] )
-% sin monto = DIVIDE ( CALCULATE ( [Procesos], hecho_proceso[monto_informado] = FALSE () ), [Procesos] )
-
-Procesos cerrados = CALCULATE ( [Procesos], hecho_proceso[esta_cerrado] = TRUE () )
-Tasa simple = DIVIDE ( CALCULATE ( [Procesos], hecho_proceso[tiene_desierto] = TRUE () ), [Procesos] )
-Tasa de desiertos =
-    IF ( [Procesos cerrados] >= 30,
-        DIVIDE ( CALCULATE ( [Procesos cerrados], hecho_proceso[tiene_desierto] = TRUE () ), [Procesos cerrados] ) )
-
-Items cerrados = SUM ( resumen_grupo[items_cerrados] )
-Tasa por item =
-    IF ( [Items cerrados] >= 30, DIVIDE ( SUM ( resumen_grupo[items_desiertos] ), [Items cerrados] ) )
-
-Adjudicaciones = SUM ( resumen_adjudicacion[adjudicaciones] )
-Monto adjudicado = SUM ( resumen_adjudicacion[monto_pen] )
-% del monto = DIVIDE ( [Monto adjudicado], CALCULATE ( [Monto adjudicado], ALL ( resumen_adjudicacion[tipo_ganador] ) ) )
-% de adjudicaciones =
-    DIVIDE ( [Adjudicaciones], CALCULATE ( [Adjudicaciones], ALL ( resumen_adjudicacion[tipo_ganador] ) ) )
-
-Controles = COUNTROWS ( calidad_controles )
-% de filas con problema = DIVIDE ( SUM ( calidad_controles[filas_con_problema] ), SUM ( calidad_controles[filas_revisadas] ) )
-```
+Están en [Medidas.tmdl](../powerbi/radar.SemanticModel/definition/tables/Medidas.tmdl), con su descripción. Los títulos y las
+notas que llevan cifras también son medidas, para que se actualicen con los datos.
 
 Con menos de 30 casos cerrados, la tasa queda en blanco: un solo caso la movería demasiado.
 
@@ -114,7 +91,8 @@ Con menos de 30 casos cerrados, la tasa queda en blanco: un solo caso la moverí
 | PIURA | 1,690 | 3,796.2 |
 | JUNIN | 2,472 | 3,557.3 |
 
-Nota visible en la página: "Es el monto convocado, no el pagado. Los procesos sin monto publicado no suman".
+**El monto convocado está inflado:** S/ 9,403.0 millones repiten la entidad, el nombre, la descripción y el monto de
+otro registro ([detalle](reconvocatorias.md)). La página lo advierte en una nota.
 
 ## Página 2. ¿Quién gana?
 
@@ -224,6 +202,9 @@ Nota visible: "Un consorcio recibe un código nuevo en cada participación. No s
 | CAJAMARCA | 2,391 | 9.0 | 1,900 | 11.1 |
 | TUMBES | 303 | 9.9 | 284 | 10.6 |
 
+El gráfico muestra los 12 grupos con mayor tasa. Deja fuera 13,231 ítems sin código o de grupos pequeños, y lo dice en una
+nota. La tasa es **por convocatoria, no por compra**: 7,236 procesos son una segunda convocatoria o posterior.
+
 Los nombres de los grupos son etiquetas nuestras sobre los dos primeros dígitos del código, no nombres oficiales. La
 diferencia de los combustibles no se debe solo al procedimiento: dentro de Subasta Inversa Electrónica, y sin contar ítems
 sin código, es de 34.3 % frente a 12.3 % del resto.
@@ -251,6 +232,9 @@ que hay pocos proveedores; estos datos no lo distinguen".
 ## Reglas de presentación
 
 - Ordenar las barras de mayor a menor y mostrar siempre el número de casos junto a cada tasa.
-- Marcar el último mes como incompleto con `esta_incompleto`.
+- Marcar el último mes como incompleto con un asterisco.
+- Filtros de tipo de compra y mes en las páginas 1 a 3; departamento solo en la 1, donde filtra todos los gráficos.
+- Un color principal (verde azulado). Los tipos de ganador tienen color propio y los que quedan juntos se distinguen con
+  daltonismo rojo-verde, comprobado con una simulación.
 - No mostrar un ranking de entidades por tasa ni usar rojo para señalar entidades o departamentos.
 - Pie en todas las páginas: "Fuente: OECE, a través de Open Contracting Partnership, CC BY 4.0. Datos transformados".

@@ -1,0 +1,28 @@
+/// Una entidad compradora
+table dim_entidad
+
+	column id_entidad
+		dataType: int64
+		formatString: #,0
+		isHidden
+		summarizeBy: none
+		sourceColumn: id_entidad
+
+	column entidad
+		dataType: string
+		summarizeBy: none
+		sourceColumn: entidad
+
+	column departamento
+		dataType: string
+		summarizeBy: none
+		sourceColumn: departamento
+
+	partition dim_entidad = m
+		mode: import
+		source =
+				let
+				    Origen = Parquet.Document(File.Contents(CarpetaDatos & "dim_entidad.parquet")),
+				    Tipos = Table.TransformColumnTypes(Origen, {{"id_entidad", Int64.Type}, {"entidad", type text}, {"departamento", type text}})
+				in
+				    Tipos

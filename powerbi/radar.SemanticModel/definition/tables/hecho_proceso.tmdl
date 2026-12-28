@@ -1,0 +1,71 @@
+/// Un proceso de contratacion
+table hecho_proceso
+
+	column id_proceso
+		dataType: int64
+		formatString: #,0
+		isHidden
+		summarizeBy: none
+		sourceColumn: id_proceso
+
+	column mes
+		dataType: dateTime
+		formatString: mmm yyyy
+		isHidden
+		summarizeBy: none
+		sourceColumn: mes
+
+	column id_entidad
+		dataType: int64
+		formatString: #,0
+		isHidden
+		summarizeBy: none
+		sourceColumn: id_entidad
+
+	column id_procedimiento
+		dataType: int64
+		formatString: #,0
+		isHidden
+		summarizeBy: none
+		sourceColumn: id_procedimiento
+
+	column monto_pen
+		dataType: double
+		formatString: #,0
+		isHidden
+		summarizeBy: none
+		sourceColumn: monto_pen
+
+	column monto_informado
+		dataType: boolean
+		summarizeBy: none
+		sourceColumn: monto_informado
+
+	column esta_cerrado
+		dataType: boolean
+		summarizeBy: none
+		sourceColumn: esta_cerrado
+
+	column tiene_desierto
+		dataType: boolean
+		summarizeBy: none
+		sourceColumn: tiene_desierto
+
+	column es_reconvocatoria
+		dataType: boolean
+		summarizeBy: none
+		sourceColumn: es_reconvocatoria
+
+	column es_monto_repetido
+		dataType: boolean
+		summarizeBy: none
+		sourceColumn: es_monto_repetido
+
+	partition hecho_proceso = m
+		mode: import
+		source =
+				let
+				    Origen = Parquet.Document(File.Contents(CarpetaDatos & "hecho_proceso.parquet")),
+				    Tipos = Table.TransformColumnTypes(Origen, {{"id_proceso", Int64.Type}, {"mes", type date}, {"id_entidad", Int64.Type}, {"id_procedimiento", Int64.Type}, {"monto_pen", type number}, {"monto_informado", type logical}, {"esta_cerrado", type logical}, {"tiene_desierto", type logical}, {"es_reconvocatoria", type logical}, {"es_monto_repetido", type logical}})
+				in
+				    Tipos
