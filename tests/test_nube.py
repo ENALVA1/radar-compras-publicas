@@ -39,6 +39,8 @@ def test_solo_salen_campos_permitidos_y_sin_personas(aprobada):
     texto = "".join(leer().values())
     for prohibido in (PERSONA, PERSONA[2:10], "FULANITO", "ejemplo.test", "tenderers\"", "documents", "campo_nuevo"):
         assert prohibido not in texto
+    for p in map(json.loads, texto.splitlines()):  # las descripciones son texto libre: no salen
+        assert "description" not in p["tender"] and all("description" not in i for i in p["tender"]["items"])
     assert EMPRESA in texto  # el RUC de una empresa si es publicable
 
 
@@ -71,7 +73,7 @@ def test_una_fuga_detiene_y_conserva_lo_anterior(aprobada):
     nube.main()
     antes = leer()
     with duckdb.connect(str(config.BASE)) as con:  # simula que la limpieza de plata fallo
-        con.execute("UPDATE plata.items SET descripcion = ? WHERE ocid = 'ocds-prueba-3'", [f"PAGO A {NOMBRE_PERSONA}"])
+        con.execute("UPDATE plata.procesos SET nomenclatura = ? WHERE ocid = 'ocds-prueba-3'", [f"PAGO A {NOMBRE_PERSONA}"])
     with pytest.raises(SystemExit, match="datos personales"):
         nube.main()
     assert leer() == antes

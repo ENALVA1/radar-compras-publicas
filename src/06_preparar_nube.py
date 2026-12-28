@@ -32,8 +32,9 @@ plata = importlib.import_module("03_plata_oro")
 
 VALOR = {"amount": 1, "currency": 1, "exchangeRates": [{"rate": 1, "currency": 1}]}
 PERIODO = {"startDate": 1, "endDate": 1}
-# Los identificadores de adjudicacion, los proveedores, la entidad y los textos libres
-# NO estan aqui: se agregan despues, ya protegidos.
+# Los identificadores de adjudicacion, los proveedores, la entidad y la nomenclatura NO estan
+# aqui: se agregan despues, ya protegidos. Las descripciones de procesos e items no salen: son
+# texto libre, podrian nombrar a alguien que no es proveedor y la nube no las necesita.
 PERMITIDO = {
     "ocid": 1, "date": 1,
     "tender": {
@@ -58,12 +59,9 @@ def filtrar(dato, permitido):
 
 def proteger(p, ref):
     """Proceso crudo -> proceso que puede salir de la laptop."""
-    ocid = p["ocid"]
     s = filtrar(p, PERMITIDO)
     s["buyer"] = ref["entidades"][p["buyer"]["id"]]
-    s["tender"]["title"], s["tender"]["description"] = ref["textos"][ocid]
-    for i in s["tender"]["items"]:
-        i["description"] = ref["items"][ocid, i["id"]]
+    s["tender"]["title"] = ref["nomenclaturas"][p["ocid"]]
     for crudo, a in zip(p.get("awards", []), s.get("awards", []), strict=True):
         a["id"] = ref["adjudicaciones"][crudo["id"]]
         a["suppliers"] = [ref["proveedores"][x["id"]] for x in crudo.get("suppliers", [])]
@@ -83,8 +81,7 @@ def referencias(con):
     return {
         "entidades": {i: dict(id=i, ruc=r, name=n, department=a, province=b, district=d) for i, r, n, a, b, d in filas(
             "SELECT id_entidad, ruc, nombre, departamento, provincia, distrito FROM radar.plata.entidades")},
-        "textos": {o: (n, d) for o, n, d in filas("SELECT ocid, nomenclatura, descripcion FROM radar.plata.procesos")},
-        "items": {(o, i): d for o, i, d in filas("SELECT ocid, id_item, descripcion FROM radar.plata.items")},
+        "nomenclaturas": dict(filas("SELECT ocid, nomenclatura FROM radar.plata.procesos")),
         "adjudicaciones": dict(filas("SELECT x, id_seguro(x) FROM id_adj")),
         "proveedores": {o: dict(id=i, type=t, ruc=r, name=n) for o, i, t, r, n in filas("""
             SELECT m.id_original, id_proveedor, p.tipo_proveedor, p.ruc, p.nombre

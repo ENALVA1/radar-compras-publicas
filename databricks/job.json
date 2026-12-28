@@ -1,0 +1,45 @@
+{
+  "name": "radar-compras-publicas",
+  "description": "Carga data/nube y construye bronce, plata y oro. Definido en databricks/job.json.",
+  "max_concurrent_runs": 1,
+  "trigger": {
+    "pause_status": "UNPAUSED",
+    "file_arrival": {
+      "url": "/Volumes/workspace/radar_bronce/entrada/",
+      "wait_after_last_change_seconds": 60
+    }
+  },
+  "environments": [
+    {"environment_key": "python", "spec": {"environment_version": "4"}}
+  ],
+  "tasks": [
+    {
+      "task_key": "bronce",
+      "environment_key": "python",
+      "spark_python_task": {"python_file": "{CARPETA}/01_bronce.py"}
+    },
+    {
+      "task_key": "plata",
+      "depends_on": [{"task_key": "bronce"}],
+      "environment_key": "python",
+      "spark_python_task": {"python_file": "{CARPETA}/02_plata.py"}
+    },
+    {
+      "task_key": "controles_plata",
+      "depends_on": [{"task_key": "plata"}],
+      "environment_key": "python",
+      "spark_python_task": {"python_file": "{CARPETA}/03_controles.py", "parameters": ["plata"]}
+    },
+    {
+      "task_key": "oro",
+      "depends_on": [{"task_key": "controles_plata"}],
+      "sql_task": {"file": {"path": "{CARPETA}/04_oro.sql"}, "warehouse_id": "{WAREHOUSE}"}
+    },
+    {
+      "task_key": "controles_oro",
+      "depends_on": [{"task_key": "oro"}],
+      "environment_key": "python",
+      "spark_python_task": {"python_file": "{CARPETA}/03_controles.py", "parameters": ["oro"]}
+    }
+  ]
+}

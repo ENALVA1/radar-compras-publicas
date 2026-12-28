@@ -8,8 +8,8 @@ listos para responder ese tipo de preguntas.
 |---|---|
 | Compras analizadas | 57,256 procesos y 65,455 ítems, convocados entre enero y el 4 de octubre de 2026 |
 | Comprobaciones sobre los datos | 57: pasan 44, hay 13 advertencias y ningún error |
-| Pruebas automáticas del código | 49, con datos inventados |
-| Herramientas | Python, SQL, DuckDB, Parquet, pytest y GitHub Actions |
+| Pruebas automáticas del código | 61, con datos inventados |
+| Herramientas | Python, SQL, PySpark, DuckDB, Databricks (Delta Lake), pytest y GitHub Actions |
 
 ## Qué problema resuelve
 
@@ -23,6 +23,9 @@ constancia de qué tan confiable es el resultado.
   Se debe a las obras, donde llegan al 87 %. En bienes y servicios son el 24 %.
 - **El 16.1 % de los procesos cerrados tuvo al menos un ítem desierto**, es decir, sin proveedor. En los ítems de
   combustibles y lubricantes la tasa es del 33 %, frente al 16 % del total de ítems.
+- **Muchas de esas compras se resuelven después.** Una compra desierta se vuelve a convocar como otro proceso. Siguiendo
+  cada compra desde su primera convocatoria, quedó desierta el 15.0 % al primer intento y el 5.7 % en la última conocida.
+  Así se cuenta en [compras convocadas más de una vez](docs/reconvocatorias.md).
 - **6,618 procesos (11.6 %) aparecen con monto cero.** En 6,528 encaja con la norma: siguen en curso, y la entidad puede
   reservar el monto hasta adjudicar. Los otros 90 ya tienen una adjudicación y no se sabe por qué siguen en cero.
   Tratar esos ceros como montos reales habría dado promedios falsos.
@@ -46,6 +49,24 @@ flowchart LR
 Cada incoherencia se cuenta dos veces, en el archivo original y en las tablas finales, con dos programas distintos. Si
 los números coinciden, venía en los datos y se informa como advertencia. Si no, el error es del proyecto y todo se
 detiene. Aquí está [la comparación regla por regla](docs/origen_de_las_fallas.md).
+
+## La misma transformación en Databricks
+
+La laptop descarga los datos y quita los datos personales; a la nube solo llega lo ya protegido. La clave secreta y los
+datos originales nunca salen de la laptop. Desde ahí trabaja Databricks:
+
+```mermaid
+flowchart LR
+    L[Laptop:<br/>archivos protegidos] -->|llega un archivo| B[Bronce<br/>PySpark]
+    B --> P[Plata<br/>PySpark]
+    P --> C1{Controles}
+    C1 --> O[Oro<br/>SQL]
+    O --> C2{Controles}
+```
+
+El job está [definido como código](databricks/job.json) y se activa cuando llega un archivo nuevo. Repetirlo no duplica
+datos: cada mes se reconoce por la huella de su archivo y, si cambió, se reemplaza entero. Los resultados se
+[comparan con DuckDB](docs/comparacion_databricks.md) mes por mes y fila por fila.
 
 ## Las tablas finales
 
@@ -92,7 +113,17 @@ Después se pueden generar los archivos sin datos personales para la nube y las 
 .venv\Scripts\python -I src\07_exportar_tablero.py
 ```
 
-El [diseño del tablero](docs/diseno_tablero.md) está en revisión; el archivo de Power BI todavía no existe.
+El [diseño del tablero](docs/diseno_tablero.md) está documentado; el archivo de Power BI todavía no existe.
+
+Para usar Databricks hace falta una cuenta propia y un perfil llamado `radar` en `~/.databrickscfg`, con la dirección del
+espacio de trabajo y `auth_type = external-browser`:
+
+```powershell
+.venv\Scripts\python -m pip install -r requirements-nube.txt
+.venv\Scripts\python -I src\08_databricks.py desplegar
+.venv\Scripts\python -I src\08_databricks.py subir
+.venv\Scripts\python -I src\10_comparar_databricks.py
+```
 
 Las pruebas del código no necesitan los datos:
 
@@ -111,13 +142,16 @@ tampoco están en el repositorio. Es seudonimización: quien tenga la clave podr
 
 Los archivos para la nube se arman con una lista de campos permitidos, de modo que un campo nuevo de la fuente queda fuera.
 Antes de publicarse, un control relee lo ya escrito y se detiene si encuentra el RUC o DNI de una persona, el nombre
-completo de un participante, un correo o un teléfono.
+completo de un participante, un correo o un teléfono. Las descripciones de procesos e ítems no se suben: son texto libre.
 
 ## Limitaciones
 
 - **Los datos llegan al 4 de octubre de 2026.** Octubre está incompleto y faltan noviembre y diciembre.
 - **Los meses recientes no se pueden comparar con los primeros**, porque muchos de sus procesos seguían abiertos. La tasa
   de desiertos usa solo procesos cerrados, pero eso no elimina todo el sesgo: los que terminan antes aparecen primero.
+- **El monto convocado está inflado.** Una convocatoria anulada o retrotraída puede volver a registrarse con otro código:
+  S/ 9,403 de los 68,741 millones repiten entidad, nomenclatura, descripción y monto. El monto adjudicado casi no se ve
+  afectado (S/ 1.8 millones).
 - **Los datos provienen de una republicación.** El portal del OECE no permite descargas por programa, así que se usa el
   registro de Open Contracting Partnership. Este declara que recolecta los datos una vez al mes, pero al 28 de
   diciembre de 2026 su última copia seguía siendo la del 4 de octubre.
