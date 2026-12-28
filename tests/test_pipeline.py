@@ -1,5 +1,6 @@
 """El pipeline completo sobre datos inventados."""
 import importlib
+import json
 
 import duckdb
 import pytest
@@ -86,3 +87,35 @@ def test_un_error_impide_publicar(mundo, procesos, danio):
     with pytest.raises(SystemExit):
         controles.main()
     assert not config.BASE.exists()
+
+
+@pytest.mark.parametrize("modificado, dia", [
+    ("Sun, 04 Oct 2026 13:58:49 GMT", "2026-10-04"),
+    ("Mon, 05 Oct 2026 02:00:00 GMT", "2026-10-04"),   # en Lima todavia es el dia 4
+])
+def test_la_fecha_de_recoleccion_sale_del_manifiesto(mundo, procesos, modificado, dia):
+    mundo(procesos)
+    config.MANIFIESTO.write_text(json.dumps({"oece_registro_2026.jsonl.gz": {"modificado_en_origen": modificado}}))
+    assert config.fecha_recoleccion().isoformat() == dia
+
+
+@pytest.mark.parametrize("modificado, futuros", [("Sun, 01 Mar 2026 12:00:00 GMT", 2), ("Fri, 01 May 2026 12:00:00 GMT", 0)])
+def test_el_control_de_firmas_futuras_usa_esa_fecha(mundo, procesos, modificado, futuros):
+    mundo(procesos)  # los dos contratos se firman el 20 de marzo
+    config.MANIFIESTO.write_text(json.dumps({"oece_registro_2026.jsonl.gz": {"modificado_en_origen": modificado}}))
+    [r] = [r for r in controles.evaluar(config.CANDIDATA) if "después de la recolección" in r["regla"]]
+    assert (r["malas"], r["original"]) == (futuros, futuros)
+
+
+def test_sin_fecha_en_el_manifiesto_se_detiene(mundo, procesos):
+    mundo(procesos)
+    config.MANIFIESTO.write_text("{}")
+    with pytest.raises(SystemExit):
+        config.fecha_recoleccion()
+
+
+def test_el_reporte_se_detiene_si_una_frase_deja_de_ser_cierta():
+    reporte = importlib.import_module("05_reporte")
+    reporte.exigir(True, "cierta")
+    with pytest.raises(SystemExit, match="ya no es cierta"):
+        reporte.exigir(False, "falsa")

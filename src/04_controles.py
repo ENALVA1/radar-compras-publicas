@@ -62,7 +62,7 @@ FUENTE = {
     "adjudicacion_antes": ("Ninguna adjudicación es anterior a la convocatoria", f"t.fecha < {CONVOCATORIA}",
                            "plata.adjudicaciones t JOIN plata.procesos p USING (ocid)"),
     "contrato_firma_futura": ("Ningún contrato firmado después de la recolección",
-                              f"fecha_firma > DATE '{c.FECHA_RECOLECCION}'", "plata.contratos"),
+                              "fecha_firma > DATE '{corte}'", "plata.contratos"),
     "nulos_items_estado": ("Todo ítem tiene estado", "estado IS NULL", "plata.items"),
     "contrato_duracion": ("Ningún contrato dura más de 10 años",
                           "fecha_fin > fecha_inicio + INTERVAL 10 YEAR", "plata.contratos"),
@@ -187,8 +187,9 @@ def evaluar(base):
         for t, x in cols))
     res = [dict(clase="integridad", regla=d, malas=m, total=t, original=None, estado="error" if m else "pasa")
            for d, m, t in integridad(con)]
-    original = origen.contar()
+    original, corte = origen.contar(), c.fecha_recoleccion().isoformat()
     for clave, (desc, malo, tabla) in FUENTE.items():
+        malo = malo.replace("{corte}", corte)
         malas, total = con.execute(f"SELECT count(*) FILTER ({malo}), count(*) FROM {tabla}").fetchone()
         o = original.get(clave, 0)
         res.append(dict(clase="fuente", regla=desc, malas=malas, total=total, original=o,

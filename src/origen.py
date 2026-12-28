@@ -45,8 +45,8 @@ def ruc_invalido(ruc):
     return (11 - suma % 11) % 10 != int(ruc[10])
 
 
-def revisar(p, base):
-    """Incoherencias de UN proceso; `base` es su fecha de convocatoria."""
+def revisar(p, base, corte):
+    """Incoherencias de UN proceso; `base` es su fecha de convocatoria y `corte` la de recoleccion."""
     n = Counter()
     t = p["tender"]
     periodo, valor = t.get("tenderPeriod") or {}, t.get("value") or {}
@@ -80,7 +80,7 @@ def revisar(p, base):
         v, firma, per = k.get("value") or {}, dia(k.get("dateSigned")), k.get("period") or {}
         n["montos_contratos"] += not v.get("amount") or v["amount"] < 0 or en_soles(v) > MAXIMO
         n["contrato_antes"] += bool(firma) and firma < base
-        n["contrato_firma_futura"] += bool(firma) and firma > c.FECHA_RECOLECCION
+        n["contrato_firma_futura"] += bool(firma) and firma > corte
         if per.get("startDate") and per.get("endDate"):
             n["contrato_orden"] += dia(per["endDate"]) < dia(per["startDate"])
             n["contrato_duracion"] += mas_diez_anios(dia(per["startDate"]), dia(per["endDate"]))
@@ -100,6 +100,7 @@ def procesos():
 
 def contar():
     por_proceso, rucs = {}, set()
+    corte = c.fecha_recoleccion().isoformat()
     for p in procesos():
         t = p["tender"]
         base = dia((t.get("tenderPeriod") or {}).get("startDate")) or dia(t.get("datePublished"))
@@ -108,7 +109,7 @@ def contar():
         previo = por_proceso.get(p["ocid"])
         if previo and previo[0] >= p["date"]:
             continue
-        por_proceso[p["ocid"]] = (p["date"], revisar(p, base))
+        por_proceso[p["ocid"]] = (p["date"], revisar(p, base, corte))
         for a in p.get("awards", []):
             for s in a.get("suppliers", []):
                 ruc = s["id"].removeprefix("PE-RUC-")

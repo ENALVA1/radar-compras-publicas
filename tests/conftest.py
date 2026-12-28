@@ -62,10 +62,13 @@ def mundo(tmp_path, monkeypatch):
     for nombre, ruta in {
         "RAW": "raw", "PROCESADO": "p", "BRONCE": "p/bronce", "BASE": "p/radar.duckdb",
         "CANDIDATA": "p/candidata.duckdb", "CONTROLES": "p/controles.json", "CLAVE": "secreto/hmac.key",
+        "MANIFIESTO": "manifiesto.json",
     }.items():
         monkeypatch.setattr(config, nombre, tmp_path / ruta)
     monkeypatch.setattr(config, "LIMITES", {"threads": 2})
     config.RAW.mkdir()
+    config.MANIFIESTO.write_text(json.dumps(
+        {"oece_registro_2026.jsonl.gz": {"modificado_en_origen": "Fri, 01 May 2026 12:00:00 GMT"}}))
 
     def correr(procesos):
         with gzip.open(config.RAW / "oece_registro_2026.jsonl.gz", "wt", encoding="utf-8") as f:
