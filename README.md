@@ -1,87 +1,119 @@
 # Radar de Compras Públicas del Perú
 
-Proceso de datos (ELT) reproducible sobre las contrataciones del Estado peruano convocadas en 2026:
-57 256 procesos, 65 455 ítems y 41 923 adjudicaciones, con pruebas automáticas y protección de datos personales.
+**¿A quién le compra el Estado peruano, cuánto paga y qué compras se quedan sin proveedor?**
+Este proyecto toma los datos públicos de contrataciones de 2026, los ordena, comprueba si son confiables y los deja
+listos para responder ese tipo de preguntas.
 
-**Estado:** fase 1 terminada (carga, modelo de tablas y pruebas). Herramientas: Python, DuckDB, SQL, Parquet y pytest.
+| | |
+|---|---|
+| Compras analizadas | 57 256 procesos y 65 455 ítems, convocados entre enero y el 4 de octubre de 2026 |
+| Comprobaciones sobre los datos | 57: pasan 44, hay 13 advertencias y ningún error |
+| Pruebas automáticas del código | 19, con datos inventados |
+| Herramientas | Python, SQL, DuckDB, Parquet, pytest y GitHub Actions |
+
+## Qué problema resuelve
+
+Los datos son públicos, pero no se pueden usar directamente: vienen en un archivo muy anidado, mezclan varios años,
+contienen errores de registro e incluyen el DNI de miles de personas. Este proyecto automatiza ese trabajo y deja
+constancia de qué tan confiable es el resultado.
+
+## Qué se encontró
+
+- **Más de la mitad del dinero adjudicado (56 %) va a consorcios**, es decir, a empresas que se asocian para una compra.
+  Se debe a las obras, donde llegan al 87 %. En bienes y servicios son el 24 %.
+- **El 11.6 % de los procesos aparece con monto cero.** No es un error: la entidad puede reservar el monto hasta
+  adjudicar. Tratarlo como cero habría dado promedios falsos.
+- **1 267 contratos figuran firmados antes de la convocatoria**, la mayoría en régimen especial. Podría ser un registro
+  tardío; los datos no permiten afirmar que haya una irregularidad.
+
+El detalle está en el [reporte de calidad](docs/reporte_calidad.md).
+
+## Cómo funciona
+
+```mermaid
+flowchart LR
+    F[Datos públicos<br/>del OECE] --> B[Bronce<br/>copia sin cambios]
+    B --> P[Plata<br/>tablas limpias,<br/>sin datos de personas]
+    P --> O[Oro<br/>modelo para análisis]
+    O --> C{57 controles}
+    C -->|hay un error| X[Se detiene:<br/>no se publica]
+    C -->|sin errores| R[Base aprobada<br/>y reporte]
+```
+
+Cada incoherencia se cuenta dos veces, en el archivo original y en las tablas finales, con dos programas distintos. Si
+los números coinciden, venía en los datos y se informa como advertencia. Si no, el error es del proyecto y todo se
+detiene. Aquí está [la comparación regla por regla](docs/origen_de_las_fallas.md).
+
+## Las tablas finales
+
+Tres tablas de hechos en el centro y cuatro que dan contexto, lo que se conoce como modelo estrella:
+
+```mermaid
+erDiagram
+    dim_entidad ||--o{ fct_proceso : convoca
+    dim_procedimiento ||--o{ fct_proceso : clasifica
+    dim_fecha ||--o{ fct_proceso : publica
+    fct_proceso ||--|{ fct_item : contiene
+    fct_proceso ||--o{ fct_adjudicacion : termina_en
+    dim_proveedor ||--o{ fct_adjudicacion : gana
+    dim_fecha ||--o{ fct_adjudicacion : adjudica
+```
+
+| Tabla | Una fila representa | Filas |
+|---|---|---|
+| `fct_proceso` | una compra convocada | 57 256 |
+| `fct_item` | un producto, servicio u obra dentro de una compra | 65 455 |
+| `fct_adjudicacion` | una compra ganada por un proveedor, con sus contratos sumados | 41 923 |
+| `dim_entidad` | una entidad pública que compra | 2 659 |
+| `dim_proveedor` | un ganador: empresa, consorcio o persona | 25 119 |
+| `dim_procedimiento` | un tipo de procedimiento de compra | 50 |
+| `dim_fecha` | un día | 730 |
+
+Al sumar dinero: usa `es_vigente = true` en las adjudicaciones, para no contar las anuladas, y no sumes procesos e ítems
+juntos, porque es el mismo monto con distinto detalle.
 
 ## Cómo ejecutarlo
 
-Con Python 3.14, en PowerShell y desde esta carpeta:
+Con Python 3.14, en PowerShell y desde esta carpeta. Descarga 155 MB y tarda un par de minutos.
 
 ```powershell
 python -m venv .venv
-.venv\Scripts\python -m pip install -r requirements.txt
-.venv\Scripts\python -I src\01_descargar.py     # 155 MB; si ya está y no cambió, no descarga
-.venv\Scripts\python -I src\02_bronce.py        # unos 20 s
-.venv\Scripts\python -I src\03_plata_oro.py     # alrededor de 1 min
-.venv\Scripts\python -m pytest                  # 12 pruebas fallan a propósito, ver abajo
-.venv\Scripts\python -I src\04_reporte.py
+.venv\Scripts\python -m pip install -r requirements-dev.txt
+.venv\Scripts\python -I src\ejecutar.py
 ```
 
-## Cómo está organizado
+Las pruebas del código no necesitan los datos:
 
-| Capa | Qué contiene | Dónde |
-|---|---|---|
-| Bronce | El JSON original de cada proceso, sin cambios, con mes de origen y fecha de carga | `data/processed/bronce` (Parquet) |
-| Plata | 8 tablas limpias con tipos, claves y sin datos de personas | `data/processed/radar.duckdb`, esquema `plata` |
-| Oro | Modelo estrella para análisis | misma base, esquema `oro` |
+```powershell
+.venv\Scripts\python -m ruff check .
+.venv\Scripts\python -m pytest
+```
 
-### Grano del modelo estrella
+GitHub Actions repite estos dos últimos comandos en cada cambio ([flujo](.github/workflows/pruebas.yml)).
 
-El grano dice qué representa **una fila**.
+## Protección de datos personales
 
-| Tabla | Una fila es |
-|---|---|
-| `fct_proceso` | un proceso de contratación |
-| `fct_item` | un ítem dentro de un proceso |
-| `fct_adjudicacion` | una adjudicación a un proveedor, con sus contratos ya sumados |
-| `dim_entidad` | una entidad compradora |
-| `dim_proveedor` | un ganador |
-| `dim_procedimiento` | una combinación de procedimiento, método y categoría |
-| `dim_fecha` | un día |
-
-No sumes montos de `fct_proceso` y `fct_item` juntos: es el mismo dinero con distinto detalle.
-
-## Pruebas
-
-47 de 59 pasan. Las 12 que fallan son incoherencias de los datos publicados, no del código, y quedan en rojo
-porque relajar la regla ocultaría el problema. Detalle en [docs/reporte_calidad.md](docs/reporte_calidad.md).
-
-## Decisiones
-
-- **Fuente.** El portal del OECE rechaza las descargas por programa (403). En lugar de saltar ese filtro se usa el
-  [registro de Open Contracting Partnership](https://data.open-contracting.org/en/publication/135), que republica
-  los mismos datos para descarga masiva.
-- **Mes.** Regla del portal: inicio de la convocatoria y, si falta, fecha de publicación. El archivo "2026" del
-  registro agrupa por fecha de actualización y trae también procesos de años anteriores, que se quedan en bronce.
-- **Datos personales.** El RUC de una persona natural contiene su DNI. En plata y oro se reemplaza por un
-  HMAC-SHA256 con clave local, y se quitan nombres, direcciones y contactos. También se tratan así los RUC 15 y 17
-  y los códigos que no son RUC válidos. Es seudonimización, no anonimización.
-- **Consorcios.** Tienen un código propio que no es un RUC; van marcados en `es_consorcio`.
-- **Monto 0.** Se guarda como nulo, con `monto_informado = false`. El portal permite reservar el valor hasta adjudicar.
-- **`numberOfTenderers`.** Ni el diccionario ni la política de publicación lo definen. Se llama
-  `n_participantes_publicados` y no debe leerse como número de ofertas.
+El RUC de una persona natural contiene su DNI. En las tablas finales se reemplaza por un código generado con una clave
+secreta que no está en el repositorio, y se quitan nombres, direcciones, correos y teléfonos. Los datos originales
+tampoco están en el repositorio. Es seudonimización: quien tenga la clave podría rehacer el vínculo.
 
 ## Limitaciones
 
-- Datos hasta el **4 de octubre de 2026**. Octubre está incompleto y faltan noviembre y diciembre.
-- Agosto y septiembre tenían muchos procesos abiertos: no sirven para comparar tasas de desiertos con meses anteriores.
-- El registro no publica un hash. El SHA-256 del [manifiesto](docs/manifiesto_datos.json) es propio: detecta cambios
-  en la copia local, no prueba que el origen sea correcto.
-- La limpieza de nombres dentro de textos libres no es perfecta: puede quedar el nombre de alguien que no participa
-  como proveedor. No publiques las columnas de descripción sin revisarlas.
-- **Bronce y `data/raw` sí contienen datos personales.** Están fuera de git y no deben compartirse.
-
-### Agregar los meses que faltan
-
-`02_bronce.py` también acepta los archivos del portal bajados a mano desde el navegador: deja
-`AAAA-MM_seace_v3_json.zip` y `AAAA-MM_seace_v3.sha` en `data/raw` y vuelve a ejecutar desde bronce. Ese hash cubre
-el JSON descomprimido, no el zip. Si un proceso está en ambas fuentes, queda la versión más reciente. Este lector
-está probado con datos inventados, todavía no con un archivo real.
+- **Los datos llegan al 4 de octubre de 2026.** Octubre está incompleto y faltan noviembre y diciembre.
+- **Los meses recientes no se pueden comparar con los primeros**, porque muchos de sus procesos seguían abiertos.
+- **Los datos provienen de una republicación.** El portal del OECE no permite descargas por programa, así que se usa el
+  registro de Open Contracting Partnership, que lo recolecta una vez al mes.
+- **El número de participantes no equivale a ofertas.** Los documentos revisados del OECE no definen ese campo.
+- **La limpieza de nombres en textos libres no es perfecta.** Podría quedar el nombre de alguien que no es proveedor.
+- El código acepta archivos mensuales bajados a mano del portal (`AAAA-MM_seace_v3_json.zip` y su `.sha`, en
+  `data/raw`), pero eso solo se probó con datos inventados.
 
 ## Fuente y licencia de los datos
 
-Organismo Especializado para las Contrataciones Públicas Eficientes (OECE), a través del Data Registry de Open
-Contracting Partnership, licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Los datos fueron
-transformados: se filtraron, se tiparon y se seudonimizaron las personas naturales. El OECE no avala este proyecto.
+Datos del **Organismo Especializado para las Contrataciones Públicas Eficientes (OECE)**, publicados en su
+[portal de contrataciones abiertas](https://contratacionesabiertas.oece.gob.pe/) y obtenidos a través del
+[Data Registry](https://data.open-contracting.org/en/publication/135) de **Open Contracting Partnership**, con licencia
+[Creative Commons Atribución 4.0 (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/deed.es).
+
+**Cambios realizados:** se filtraron los procesos de 2026, se convirtieron a tablas, se pasaron montos a soles y se
+seudonimizó a las personas naturales. Ni el OECE ni Open Contracting Partnership avalan este proyecto.
