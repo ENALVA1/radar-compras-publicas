@@ -100,16 +100,38 @@ def del_examen():
                 "recibir los\ndatos de diciembre. Aquí irá el resultado, sea cual sea.")
     r = json.loads(examen.RESULTADO.read_text(encoding="utf-8"))
     n, antes, despues = monto_en_las_dos_copias()
-    return f"""{"Cumplió" if r["cumple"] else "**No cumplió**"} las cuatro condiciones.
+    t, sin = r["total"], sum(r["estados"]["cohorte"].get(k, 0) for k in ("abierta", "anulada", "no aparece"))
+    peor, mejor = (r["extremos"][k]["cohorte"] for k in ("ninguna desierta", "todas desiertas"))
+    return f"""Las predicciones de 11,215 compras publicadas del 1 de agosto al 2 de octubre se guardaron, y su huella se publicó, antes de recibir los datos
+de diciembre. {"**Cumplió las cuatro condiciones**" if r["cumple"] else "**No cumplió las cuatro condiciones**"} en las {t["convocatorias"]:,} que ya tenían resultado.
 
 {CABEZA}
-{fila("Toda la cohorte", r["total"])}
-{fila("Solo un ítem", r["un_item"])}
+{fila("**Todas**", t)}
+{fila("**Solo un ítem**", r["un_item"])}
+{fila("Cortas", r["cortas"])}
+{fila("Largas", r["largas"])}
 {fila("Las que seguían abiertas el 4 de octubre", r["abiertas"])}
 
-En las que seguían abiertas no se exige calibración: seguir abierta ya es información que el modelo no tenía.
+- **Ventaja:** {100 * t["dif_precision"][0]:.1f} desiertas más por cada 100 marcadas que la regla elegida antes ({100 * t["dif_precision"][1]:.1f} a {100 * t["dif_precision"][2]:.1f}). Frente a la mejor regla vista después
+  serían {100 * (t["modelo"]["precision"][0] - t["mejor_regla_aqui"]["precision"]):.1f}.
+- **Las que seguían abiertas** son la comprobación más limpia: nadie podía conocer su final al predecir. Ahí no se exige calibración, porque
+  seguir abierta ya es información que el modelo no tenía.
+- **Largas:** esta vez {"sí" if r["sirve_en_largas"] else "tampoco"} pasó la regla de uso, pero en la prueba no. Se mantiene el consejo de no usarlo en ellas.
+- **{sin:,} compras no tienen resultado:** {r["estados"]["cohorte"]["abierta"]} siguen abiertas, {r["estados"]["cohorte"]["anulada"]} se anularon y {r["estados"]["cohorte"]["no aparece"]} no aparecen. Algunas anuladas pudieron volver a
+  registrarse en noviembre o diciembre, meses que no se revisaron. Según cómo terminaran todas, la ventaja quedaría entre
+  {100 * peor["dif_precision"]:.1f} y {100 * mejor["dif_precision"]:.1f}, pero observadas / esperadas iría de {peor["calibracion"]:.3f} a {mejor["calibracion"]:.3f}, fuera de lo permitido en ambos extremos.
+- **La trampa del monto:** de {n:,} compras abiertas en octubre, tenía monto el {antes:.1f} % en esa copia y el {despues:.1f} % en la de diciembre. El
+  dato aparece cuando la compra avanza; por eso el modelo no lo usa."""  # noqa: E501  (texto en Markdown)
 
-**La trampa del monto:** de {n:,} compras abiertas en octubre, tenía monto el {antes:.1f} % en esa copia y el {despues:.1f} % en la de diciembre."""  # noqa: E501  (texto en Markdown)
+
+def una_sola_copia():
+    if not examen.RESULTADO.exists():
+        return "no se ve cómo estaba cada aviso el día en que se publicó. El examen final medirá cuánto cambian."
+    cambios = json.loads(examen.COPIAS.read_text(encoding="utf-8"))["cambio_por_dato"]
+    usa = max(v[1] for k, v in cambios.items() if k != "tiene_proyecto")
+    return (f"no se ve cómo estaba cada aviso el día en que se publicó. Entre el 4 de octubre y el 28 de\n"
+            f"  diciembre casi nada cambió: el dato que más cambió, de los que usa el modelo, lo hizo en el "
+            f"{usa:.2f} % de las compras.")
 
 
 def ficha(r, congelado, final):
@@ -126,7 +148,7 @@ El día en que una entidad publica una compra, estima la probabilidad de que ter
 Sirve para decidir **qué compras revisar primero**, por ejemplo sus requisitos o su plazo.
 
 **No sirve para** calificar a entidades o proveedores, detectar corrupción, explicar por qué una compra falla ni decidir sola.
-**Tampoco se debe usar en compras largas** (licitación pública y concurso público que no son abreviados): ahí no pasó la regla fijada de antemano.
+**Tampoco se debe usar en compras largas** (licitación pública y concurso público que no son abreviados): en la prueba no pasó la regla fijada de antemano.
 
 ## Con qué se hizo
 
@@ -138,7 +160,7 @@ Sirve para decidir **qué compras revisar primero**, por ejemplo sus requisitos 
   aunque sí su tipo y sus resultados anteriores.
 - **Tipo de modelo:** 400 árboles de decisión pequeños que se suman (LightGBM). [Un ejemplo inventado](modelo_ejemplo.md) muestra sus razones.
 
-## Cómo le fue
+## Cómo le fue en la prueba
 
 Las condiciones se escribieron antes de entrenar. El modelo se congeló y la prueba de mayo y junio de 2026 se abrió **una sola vez**.
 
@@ -159,7 +181,7 @@ se eligió antes, con los meses anteriores. La de al lado es la que más acertó
 **Lo malo:**
 
 - **Largas:** hubo reglas simples que marcaron igual de bien ({100 * g["mejor_regla_aqui"]["precision"]:.1f} frente a {100 * g["modelo"]["precision"][0]:.1f}) y ordenaron mejor (PR-AUC de {g["mejor_regla_aqui"]["pr_auc"]:.3f} frente a {g["modelo"]["pr_auc"][0]:.3f}).
-- **Exagera algo el riesgo:** hubo {100 * t["modelo"]["calibracion"][0]:.0f} desiertas por cada 100 que esperaba.
+- **Exageró algo el riesgo:** hubo {100 * t["modelo"]["calibracion"][0]:.0f} desiertas por cada 100 que esperaba.
 - **Un solo ítem:** otra regla, distinta de la elegida de antemano, llegó a {100 * u["mejor_regla_aqui"]["precision"]:.1f} %. Frente a esa, la ventaja sería de {100 * (u["modelo"]["precision"][0] - u["mejor_regla_aqui"]["precision"]):.1f} puntos.
 - **{r["abiertas"]["total"]} compras seguían abiertas.** Según cómo terminen, ese {100 * t["modelo"]["calibracion"][0]:.0f} quedaría entre {100 * extremos[0]:.0f} y {100 * extremos[1]:.0f}, fuera de lo permitido (90 a 110) en ambos extremos.
 
@@ -171,7 +193,7 @@ se eligió antes, con los meses anteriores. La de al lado es la que más acertó
 
 - **Varios ítems:** basta que uno falle para contar como desierta. Parte de la ventaja viene de esa definición; por eso se informa siempre
   también el resultado con un solo ítem.
-- **Una sola copia de los datos:** no se ve cómo estaba cada aviso el día en que se publicó. El examen final medirá cuánto cambian.
+- **Copias de los datos:** {una_sola_copia()}
 - **Menos de la mitad de las marcadas queda desierta:** la mayoría de los avisos de riesgo son falsas alarmas.
 
 ## Riesgos y cuidados
