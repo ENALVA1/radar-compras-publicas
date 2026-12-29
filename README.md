@@ -71,8 +71,9 @@ vez, con 11,015 compras de mayo y junio de 2026 que no había visto:
   recomienda no usarlo ahí.
 - **Se cuidó no hacer trampa.** El monto, por ejemplo, parece un gran dato, pero suele aparecer cuando la compra ya avanzó. Usarlo
   sería leer la respuesta. El criterio se escribió antes de entrenar, y el modelo se congeló antes de abrir la prueba.
-- **Falta un examen final.** Las predicciones de 11,215 compras de agosto a octubre ya están guardadas y se compararán con lo que pasó
-  hasta diciembre.
+- **Pasó un segundo examen, más exigente.** Las predicciones de 11,215 compras de agosto a octubre se guardaron antes de recibir los
+  datos de diciembre. De cada 100 marcadas, 47 quedaron desiertas, frente a 35 con la regla simple. En las de un solo ítem fueron
+  41 y 33. Unas 1,100 aún no tienen resultado.
 
 Para saber más: [ficha del modelo](docs/modelo_ficha.md), [un ejemplo con sus razones](docs/modelo_ejemplo.md),
 [seguimiento mes a mes](docs/modelo_seguimiento.md) y [diseño completo](docs/modelo_diseno.md).
