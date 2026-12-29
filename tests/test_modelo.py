@@ -172,10 +172,9 @@ def test_regla_de_tres_claves_vuelve_a_la_de_dos_si_hay_pocos_casos():
 
 
 def test_las_particiones_dejan_90_dias_y_no_tocan_agosto():
-    a = importlib.import_module("04_auditoria")
-    fin, inicio = date.fromisoformat(a.ENTRENA[1]), date.fromisoformat(a.VALIDA[0])
+    fin, inicio = date.fromisoformat(reglas.ENTRENA[1]), date.fromisoformat(reglas.VALIDA[0])
     assert inicio - fin >= timedelta(days=90)
-    assert a.VALIDA[1] < a.PRUEBA[0] and a.PRUEBA[1] < armar.INICIO_EXAMEN
+    assert reglas.VALIDA[1] < reglas.PRUEBA[0] and reglas.PRUEBA[1] < armar.INICIO_EXAMEN
 
 
 def test_el_examen_no_aporta_a_los_historiales_anteriores():
