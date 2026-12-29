@@ -1,0 +1,166 @@
+"""Lo que el programa revisa por su cuenta, sin confiar en el modelo: citas, cifras, consultas SQL y datos personales."""
+import json
+import re
+import threading
+import unicodedata
+
+TABLAS = {"procesos", "items", "adjudicaciones"}
+FILAS, SEGUNDOS, MINIMO = 50, 10, 30  # tope de filas y de tiempo; casos cerrados necesarios para mostrar una tasa
+SIEMPRE = {2026.0, 32069.0}  # el anio de los datos y el numero de la ley
+
+# --- Datos personales ---
+PERSONAL = {
+    "correo": r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+",
+    "RUC": r"(?<![\d.,])(?:10|15|16|17|20)\d{9}(?![\d])",
+    "telefono": r"(?<![\d.,])(?:\+?51[ -]?)?9\d{2}[ -]?\d{3}[ -]?\d{3}(?!\d)",
+    "DNI": r"(?<![\d.,])\d{8}(?!\d)",
+}
+
+
+def tapar(texto):
+    """Quita datos personales de la pregunta antes de que salga de la computadora."""
+    for nombre, patron in PERSONAL.items():
+        texto = re.sub(patron, f"[{nombre} oculto]", texto)
+    return texto
+
+
+def datos_personales(texto):
+    return [nombre for nombre, patron in PERSONAL.items() if re.search(patron, texto)]
+
+
+# --- Citas ---
+def palabras(texto):
+    """Las palabras y los numeros, en orden. No importan las mayusculas ni la puntuacion."""
+    return re.findall(r"\w+", unicodedata.normalize("NFC", texto).lower())
+
+
+def cita_existe(frase, articulo):
+    frase = palabras(frase)
+    return len(frase) >= 4 and f" {' '.join(frase)} " in f" {' '.join(palabras(articulo))} "
+
+
+# --- Cifras ---
+UNIDADES = dict(zip("""cero uno dos tres cuatro cinco seis siete ocho nueve diez once doce trece catorce quince dieciséis
+diecisiete dieciocho diecinueve veinte veintiuno veintidós veintitrés veinticuatro veinticinco veintiséis veintisiete
+veintiocho veintinueve""".split(), range(30), strict=True))
+UNIDADES |= {"un": 1, "una": 1, "treinta": 30, "cuarenta": 40, "cincuenta": 50, "sesenta": 60, "setenta": 70, "ochenta": 80,
+             "noventa": 90, "cien": 100, "ciento": 100, "doscientos": 200, "doscientas": 200, "trescientos": 300,
+             "trescientas": 300, "cuatrocientos": 400, "cuatrocientas": 400, "quinientos": 500, "quinientas": 500}
+CIFRA = r"\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?"
+
+
+def en_palabras(texto):
+    """Numeros escritos con letras: 'ciento veinte dias' da 120 y 'treinta y seis' da 36."""
+    salida, suma, abierto = [], 0, False
+    for p in [*re.findall(r"\w+", texto.lower()), ""]:
+        if p in UNIDADES:
+            suma, abierto = suma + UNIDADES[p], True
+        elif not (p == "y" and abierto):
+            if abierto:
+                salida.append(float(suma))
+            suma, abierto = 0, False
+    return salida
+
+
+def cifras(texto):
+    """[(valor, decimales, multiplicador)] de los numeros escritos con digitos. '37.8 millones' da (37.8, 1, 1e6)."""
+    # Otras formas de escribir lo mismo: 47 332 es 47,332 y 16,12 es 16.12 (asi escribe la norma: S/ 480 000,00)
+    texto = re.sub(r"(?<=\d)[ \u00a0\u202f\u2009](?=\d{3}(?!\d))", ",", texto)
+    texto = re.sub(r"(?<=\d),(?=\d{1,2}(?!\d))", ".", texto)
+    salida = []
+    for m in re.finditer(rf"({CIFRA})(\s*mil millones|\s*millones|\s*millón)?", texto):
+        numero = m[1].replace(",", "")
+        veces = {"mil millones": 1e9, "": 1.0}.get((m[2] or "").strip(), 1e6)
+        salida.append((float(numero), len(numero.partition(".")[2]), veces))
+    return salida
+
+
+def cifras_sin_respaldo(respuesta, respaldos, valores=()):
+    """Numeros de la respuesta que no salen de los textos de respaldo ni de los valores de las consultas.
+
+    Se acepta redondear (16.12 -> 16.1). De los numeros con letras solo se revisan los mayores que 2: 'una' o 'dos' suelen
+    no ser un dato. Un numero que existe pero significa otra cosa no se detecta: eso lo miden las preguntas.
+    """
+    hay = SIEMPRE | {abs(float(v)) for v in valores}
+    for t in respaldos:
+        hay |= {v * veces for v, _, veces in cifras(t)} | set(en_palabras(t))
+    malos = [f"{v:,.{dec}f}" for v, dec, veces in cifras(respuesta)
+             if not any(abs(x / veces - v) <= 0.5 * 10 ** -dec + 1e-9 for x in hay)]
+    return malos + [f"{v:.0f}" for v in en_palabras(respuesta) if v > 2 and v not in hay]
+
+
+# --- Consultas ---
+class ConsultaRechazada(ValueError):
+    pass
+
+
+def abrir(base):
+    import duckdb
+    return duckdb.connect(str(base), read_only=True, config={
+        "enable_external_access": "false", "lock_configuration": "true", "threads": "2", "memory_limit": "1GB"})
+
+
+def _recorrer(nodo):
+    if isinstance(nodo, dict):
+        yield nodo
+        for v in nodo.values():
+            yield from _recorrer(v)
+    elif isinstance(nodo, list):
+        for v in nodo:
+            yield from _recorrer(v)
+
+
+def revisar_sql(con, sql):
+    """Usa el analizador del propio DuckDB: no busca palabras prohibidas, mira que hace la consulta."""
+    arbol = json.loads(con.execute("SELECT json_serialize_sql(?)", [sql]).fetchone()[0])
+    if arbol.get("error"):
+        raise ConsultaRechazada(f"Solo se acepta un SELECT valido. {arbol.get('error_message', '')}")
+    if len(arbol["statements"]) != 1:
+        raise ConsultaRechazada("Solo se acepta una consulta por vez.")
+    nodos = list(_recorrer(arbol))
+    propias = {e["key"] for n in nodos if isinstance(n.get("cte_map"), dict) for e in n["cte_map"].get("map", [])}
+    for n in nodos:
+        if n.get("type") == "TABLE_FUNCTION":
+            raise ConsultaRechazada("No se permiten funciones que leen archivos o generan tablas.")
+        if n.get("type") == "BASE_TABLE" and (n["table_name"].lower() not in TABLAS | {p.lower() for p in propias}
+                                              or n.get("schema_name") not in ("", "main", None) or n.get("catalog_name")):
+            raise ConsultaRechazada(f"La tabla {n['table_name']} no existe. Usa procesos, items o adjudicaciones.")
+    # Reglas del diccionario que cambian el resultado si se olvidan
+    limpio = re.sub(r"'[^']*'", "''", sql.lower())
+    if re.search(r"(items_)?desiertos?\b", limpio) and re.search(r"\bavg\s*\(|/", limpio):
+        if not re.search(r"\bcerrado\b", limpio):
+            raise ConsultaRechazada("La tasa de desiertos se calcula solo sobre compras terminadas: agrega WHERE cerrado.")
+        if not re.search(r"count\s*\(\s*\*\s*\)\s*(filter\s*\([^)]*\)\s*)?as\s+casos\b", limpio):
+            raise ConsultaRechazada("Si calculas una tasa, agrega la columna count(*) AS casos.")
+    if "monto_adjudicado_soles" in limpio and not re.search(r"\bvigente\b", limpio):
+        raise ConsultaRechazada("El dinero adjudicado se cuenta solo en las vigentes: agrega WHERE vigente.")
+
+
+def consultar(con, sql, segundos=SEGUNDOS):
+    """Devuelve (columnas, filas, aviso). Si algo no esta permitido o falla, ConsultaRechazada explica que corregir."""
+    import duckdb
+    sql = sql.strip().rstrip(";")
+    try:
+        revisar_sql(con, sql)
+        cursor = con.cursor()
+        reloj = threading.Timer(segundos, cursor.interrupt)
+        reloj.start()
+        try:
+            cursor.execute(sql)
+            columnas, filas = [d[0] for d in cursor.description], cursor.fetchmany(FILAS + 1)
+        finally:
+            reloj.cancel()
+    except duckdb.InterruptException:
+        raise ConsultaRechazada(f"La consulta paso de {segundos} segundos.") from None
+    except duckdb.Error as e:
+        raise ConsultaRechazada(str(e)[:400]) from None
+    aviso = f"Solo se muestran {FILAS} filas." if len(filas) > FILAS else ""
+    filas = filas[:FILAS]
+    if "casos" in columnas:
+        i = columnas.index("casos")
+        bastan = [f for f in filas if (f[i] or 0) >= MINIMO]
+        if len(bastan) < len(filas):
+            aviso += (f" Se quitaron {len(filas) - len(bastan)} filas con menos de {MINIMO} casos. "
+                      f"Usa HAVING count(*) >= {MINIMO}.")
+        filas = bastan
+    return columnas, filas, aviso.strip()

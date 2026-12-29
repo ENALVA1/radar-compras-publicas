@@ -32,7 +32,8 @@ Compras publicadas del 5 de enero al 2 de octubre de 2026, según una copia del 
 
 Reglas:
 
-1. La tasa de desiertos se calcula solo con `cerrado`: `100.0 * avg(desierto::int) ... WHERE cerrado`.
+1. La tasa de desiertos se calcula solo con `cerrado`: `SELECT 100.0 * avg(desierto::int) AS tasa, count(*) AS casos
+   FROM procesos WHERE cerrado`. La columna `casos` es obligatoria.
 2. El dinero adjudicado se suma solo con `vigente`.
 3. No se suman montos de procesos y de items: es el mismo dinero.
 4. Para contar por mes se usa `mes`, no `fecha_publicacion`.
