@@ -2,7 +2,8 @@
 
 **¿A quién le compra el Estado peruano, cuánto paga y qué compras se quedan sin proveedor?**
 Este proyecto toma los datos públicos de contrataciones de 2026, los ordena, comprueba si son confiables y los deja
-listos para responder ese tipo de preguntas.
+listos para responder ese tipo de preguntas. También estima, desde el día de la publicación, qué compras corren más riesgo
+de quedar desiertas.
 
 | | |
 |---|---|
@@ -222,7 +223,8 @@ completo de un participante, un correo o un teléfono. Las descripciones de proc
 - **El número de participantes no equivale a ofertas.** Los documentos revisados del OECE no definen ese campo.
 - **La limpieza de nombres en textos libres no es perfecta.** Podría quedar el nombre de alguien que no es proveedor.
 - El código acepta archivos mensuales bajados a mano del portal (`AAAA-MM_seace_v3_json.zip` y su `.sha`, en
-  `data/raw`), pero eso solo se probó con datos inventados.
+  `data/raw`). Así se leyeron los tres archivos del examen final, pero el proceso completo con ese tipo de archivo solo
+  se probó con datos inventados.
 
 ## Fuente y licencia de los datos
 
