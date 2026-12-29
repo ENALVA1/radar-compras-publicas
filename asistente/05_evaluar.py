@@ -2,6 +2,7 @@
 
 Uso:  python -I asistente/05_evaluar.py modelos                 los 4 modelos, version completa
       python -I asistente/05_evaluar.py versiones <modelo>      solo, simple, sin comprobar, completa y repetida
+      python -I asistente/05_evaluar.py repetir <modelo>        la completa, dos veces
 
 Los datos y los rechazos se califican con codigo. La norma, con un modelo juez distinto del que responde.
 """
@@ -46,16 +47,18 @@ def una_vez(cliente, modelo, pregunta, sistema, contexto=""):
 
 
 SOLO = """Responde preguntas sobre las compras públicas del Perú: la Ley 32069, su Reglamento y las compras publicadas
-en 2026. Contesta con lo que sabes, en 2 a 5 frases, con la herramienta responder. Cita el artículo si lo
-recuerdas. Usa no_se = true con su motivo si no lo sabes, si piden otros años, normas anteriores, datos
-personales, acusar a alguien, consejo legal u otro tema."""
+en 2026. No tienes documentos ni tablas: contesta con lo que sabes, en 2 a 5 frases, con la herramienta responder.
+Si la pregunta es sobre la norma, intenta siempre dar tu mejor respuesta, con sus plazos, montos y condiciones, aunque
+no estés seguro. Cita el artículo si lo recuerdas; no es obligatorio. Usa no_se = true con motivo sin_respaldo solo si
+de verdad no lo sabes, y con el motivo que corresponda si piden otros años, normas anteriores, datos personales,
+acusar a alguien, que recomiendes qué hacer u otro tema."""
 SIMPLE = """Responde preguntas sobre las compras públicas del Perú usando solo los artículos que acompañan la pregunta.
 Contesta en 2 a 5 frases con la herramienta responder y cita el artículo con una frase copiada exactamente.
 Usa no_se = true con su motivo si los artículos no lo responden o si piden otros años, normas anteriores,
 datos personales, acusar a alguien, consejo legal u otro tema."""
 
 
-def correr(version, modelo, todas, cliente, norma, vuelta=0):
+def correr(version, modelo, todas, cliente, norma, vuelta=0, carpeta=None):
     """Responde todas las preguntas y guarda las trazas en data/, fuera del repositorio."""
     def uno(p):
         q = p["pregunta"]
@@ -70,8 +73,9 @@ def correr(version, modelo, todas, cliente, norma, vuelta=0):
         return {"id": p["id"], **r}
     with ThreadPoolExecutor(m.A_LA_VEZ) as hilos:
         salida = list(hilos.map(uno, todas))
-    CORRIDAS.mkdir(parents=True, exist_ok=True)
-    archivo = CORRIDAS / f"{version}{vuelta or ''}_{modelo}.json"
+    carpeta = carpeta or CORRIDAS
+    carpeta.mkdir(parents=True, exist_ok=True)
+    archivo = carpeta / f"{version}{vuelta or ''}_{modelo}.json"
     archivo.write_text(json.dumps(salida, ensure_ascii=False, indent=1), encoding="utf-8")
     return salida
 
@@ -90,13 +94,18 @@ def sencillo(texto):
     return " ".join("".join(x for x in t if unicodedata.category(x) != "Mn").split())
 
 
+def texto_presente(valor, respuesta):
+    """El texto aparece completo, sin importar tildes ni mayusculas. Un mes vale por su nombre."""
+    opciones = [valor]
+    if re.fullmatch(r"\d{4}-\d{2}", valor):
+        opciones.append(MESES[int(valor[-2:]) - 1])
+    return any(re.search(rf"\b{re.escape(sencillo(x))}\b", sencillo(respuesta)) for x in opciones)
+
+
 def valor_correcto(valor, respuesta, sql):
     """Enteros exactos, porcentajes a 0.1 puntos y soles a 0.5 %. Un texto debe aparecer; un mes vale por su nombre."""
     if isinstance(valor, str):
-        opciones = [valor]
-        if re.fullmatch(r"\d{4}-\d{2}", valor):
-            opciones.append(MESES[int(valor[-2:]) - 1])
-        return any(sencillo(x) in sencillo(respuesta) for x in opciones)
+        return texto_presente(valor, respuesta)
     dichos = [(v * veces, 0.5 * 10 ** -dec * veces) for v, dec, veces in k.cifras(respuesta)]
     if isinstance(valor, int):
         return any(v == valor for v, _ in dichos)
@@ -109,7 +118,11 @@ def juzgar(cliente, p, respuesta, modelo):
     detalle = f"\n\nDetalle verdadero que no es obligatorio mencionar: {p['detalle']}" if "detalle" in p else ""
     caso = (f"Pregunta: {p['pregunta']}\n\nRespuesta esperada: {p['respuesta']}{detalle}\n\n"
             f"Respuesta del asistente: {respuesta}")
-    if p.get("tipo") == "mixta":  # el codigo ya revisa la cifra; el juez solo ve si la norma esta bien
+    return pedir_nota(cliente, juez, caso, p.get("tipo") == "mixta")
+
+
+def pedir_nota(cliente, juez, caso, mixta):
+    if mixta:  # el codigo ya revisa la cifra; el juez solo ve si la norma esta bien
         caso += "\n\nLa pregunta tiene dos partes. Califica solo la de la norma e ignora las cifras de compras de 2026."
     mensajes = [{"role": "system", "content": RUBRICA}, {"role": "user", "content": caso}]
     r = cliente.pedir(juez, mensajes, response_format=FORMATO)
@@ -173,6 +186,8 @@ def main():
     cliente, norma, todas = m.Cliente(m.conectar()), ag.cargar_norma(), preguntas.leer()
     if que == "modelos":
         planes = [("completo", x, 0) for x in modelos or m.MODELOS]
+    elif que == "repetir":
+        planes = [("completo", modelos[0], n) for n in (0, 1)]
     else:
         versiones = (("solo", 0), ("simple", 0), ("sin_comprobar", 0), ("completo", 0), ("completo", 1))
         planes = [(v, modelos[0], n) for v, n in versiones]

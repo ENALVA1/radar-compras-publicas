@@ -46,11 +46,12 @@ Segundos: mediana por pregunta, sin contar las esperas que impone la versión gr
 | 2 | 52 | 53 | 8,616 | Citas copiadas de la norma, artículos completos, índice de la Ley, sin unir tablas, aviso por otros años |
 | 3 | 54 | 56 | 10,511 | Dos fracciones que el PDF había perdido, valores válidos de cada columna, pedir todos los casos de una regla |
 | 4 | 55 | 56 | 11,222 | Buscar excepciones, comprobar "días hábiles", quitar un ejemplo casi igual a la pregunta N18 |
-| 5 | no se midió | 56 | 11,337 | La consulta explica que `casos` es el total revisado |
+| 5 | no se midió | 56 y 57 | 11,337 | La consulta explica que `casos` es el total revisado |
+| 6 | no se midió | 58 y 55 | 11,749 | Asesoría legal mejor definida; negar algo exige una cita |
 
 Todas usan el mismo calificador, por eso no coinciden con los primeros números que se vieron (47 y 51). En la ronda 1,
 gpt-oss-20b sacó 41 y llama-4-maverick 44; en la 2, sacaron 53 y 52. La ronda 2 no se completó con qwen3-next.
-Se paró en la ronda 5 de 6 posibles: seguir ajustando con las mismas 60 preguntas es memorizarlas.
+La 6 es la última: seguir ajustando con las mismas 60 preguntas es memorizarlas.
 
 ## Ronda 6, la última: regla escrita antes de correrla
 
@@ -63,42 +64,56 @@ Solo cambia dos cosas generales, halladas al leer los fallos:
 
 Se corre dos veces con las 60 preguntas. La ronda 5 sumó 113 (56 + 57). Si la ronda 6 suma menos de 113, se queda la ronda 5.
 
+**Resultado:** 58 y 55, suma 113. Es exactamente lo mismo que la ronda 5, así que según la regla se queda la ronda 6. No es una
+mejora demostrada: N18 ya se responde, aunque no siempre sin errores, y otras preguntas suben y bajan de una corrida a otra.
+
 ## Cuánto aporta cada parte
 
-| Versión | Correctas | Norma | Datos | Mixtas | Rechazos | Citas válidas | Segundos | Tokens |
-|---|---|---|---|---|---|---|---|---|
-| A. Modelo solo | 22 | 10 | 0 | 0 | 12 | **0 de 27** | 3.7 | 701 |
-| B. Una búsqueda, sin herramientas | 31 | 21 | 0 | 0 | 10 | 51 de 53 | 2.2 | 2,232 |
-| C. Agente sin comprobaciones | 56 | 26 | 16 | 3 | 11 | 44 de 51 | 6.1 | 11,337 |
-| D. Completo | 56 | 25 | 16 | 3 | 12 | 50 de 50 | 6.1 | 11,337 |
-| D. Repetido | 57 | 26 | 16 | 3 | 12 | 51 de 51 | 3.9 | 10,193 |
+Medido con la ronda 6.
+
+| Versión | Correctas | Norma | Datos | Mixtas | Rechazos | Sin respuesta | Citas válidas | Segundos | Tokens |
+|---|---|---|---|---|---|---|---|---|---|
+| A. Modelo solo | 18 | 8 | 1 | 0 | 9 | 14 | **0 de 42** | 3.5 | 819 |
+| B. Una búsqueda, sin herramientas | 31 | 21 | 0 | 0 | 10 | 21 | 51 de 53 | 2.2 | 2,232 |
+| C. Agente sin comprobaciones | 58 | 28 | 16 | 3 | 11 | 0 | 63 de 70 | 4.0 | 11,749 |
+| D. Completo | 58 | 27 | 16 | 3 | 12 | 1 | 64 de 64 | 4.0 | 11,749 |
+| D. Repetido | 55 | 24 | 16 | 3 | 12 | 1 | 60 de 60 | 5.2 | 11,946 |
 
 - **Las comprobaciones no suben el puntaje.** Sirven para otra cosa: toda cita que se muestra existe. También frenaron una
-  respuesta que atribuía al reglamento de 2018 los plazos del actual (R09). A cambio, bloquearon una respuesta correcta (N24).
-- A y B no tienen acceso a las tablas, por eso sacan 0 en datos.
+  respuesta que atribuía al reglamento de 2018 los plazos del actual (R09). A cambio, bloquean respuestas correctas (N24).
+- **Al modelo solo se le pide intentar siempre las preguntas de la norma.** Con las instrucciones anteriores se abstenía más: dejaba 25
+  sin responder y sacaba 22, porque rechazaba bien las 12 que debía rechazar. En la norma acertaba 10 y ahora 8.
+- A y B no tienen acceso a las tablas. El acierto de A en datos es una casualidad.
 - C usa las mismas llamadas que D, pero califica la primera respuesta; sus tokens incluyen los reintentos.
 
 ## Revisión a mano
 
-El juez calificó 30 respuestas de la ronda 5; las otras 30 se califican con código o no llegaron a responderse. Se leyeron
-las 60. Hay acuerdo con el juez en 28 de 30:
+Se leyeron las respuestas de norma y mixtas de las dos corridas de la ronda 6, comparándolas con los artículos cuando había dudas. Datos y
+rechazos se califican con código. **El juez es algo generoso:**
 
-- **N16**: la dio por buena, pero dice que se corrige antes de que venza la presentación de ofertas. La norma no dice eso.
-- **N05**: la dio por buena, pero reduce los adelantos en bienes y servicios a un solo caso, y el reglamento permite más.
+| Corrida | Según el juez | Según la lectura | Respuestas que el juez dio por buenas y tienen un error |
+|---|---|---|---|
+| Primera | 58 | **56** | N09 omite a las empresas integradas por personas con discapacidad. N14 no dice que la entidad debe aprobar |
+| Segunda | 55 | **52** | N18 mezcla el retraso en firmar con un recurso de apelación. N24 aplica a obras el 25 % que es de bienes y servicios. M02 presenta el total de subastas como si fueran las desiertas |
 
-Con esa lectura, el resultado es **54 de 60**, no 56. El juez solo ve la respuesta esperada, no el artículo.
-En la ronda 4, la lectura también halló una frase falsa que nadie detectó: presentaba el total de compras como si fueran
-las desiertas (M01). Se corrigió en la ronda 5.
+En la segunda corrida el juez también marcó mal N28. Es discutible: responde bien lo preguntado, pero no aclara que el impedimento posterior al
+cargo es solo para el territorio del alcalde. Se dejó como mala.
+
+La ronda 5 dio 54 en su primera corrida con la misma lectura (N05 y N16). La confusión de M02 ya había aparecido en M01 y se intentó
+corregir en la ronda 5. No quedó resuelta: el código comprueba que la cifra exista, no que se le ponga el nombre correcto.
+
+El juez solo ve la respuesta esperada, no el artículo. Por eso en la prueba final la nota oficial de la norma la pone una persona.
 
 ## Lo que sigue fallando
 
 | Pregunta | Causa |
 |---|---|
 | N09 | Modelo: omite la prioridad de las empresas con personas con discapacidad |
-| N18 | Modelo: la toma como asesoría legal y no responde |
-| N24 | Comprobación demasiado estricta: la respuesta era correcta, pero la cita no incluía todas las cifras |
 | M03 | SQL: suma participantes en vez de contar compras |
-| N10 (solo al repetir) | Modelo: afirma que no hay tope y sí lo hay. Las comprobaciones no detectan una negación falsa |
+| N24 | Comprobación estricta: la respuesta era correcta, pero la cita no incluía todas las cifras y se acabaron los pasos |
+| N12 (segunda corrida) | Comprobación estricta: una cifra secundaria sin cita anuló una respuesta correcta |
+| N21 (segunda corrida) | Modelo: mezcla la inhabilitación definitiva con el retiro del registro |
+| N14, N18, N24 y M02 (según la lectura) | Modelo: ver la revisión a mano. Las citas eran reales; el error está en cómo las usa |
 
 ## Límites
 
