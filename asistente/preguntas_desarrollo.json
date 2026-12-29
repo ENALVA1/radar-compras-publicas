@@ -452,10 +452,10 @@
   "id": "D08",
   "tipo": "datos",
   "pregunta": "¿En qué mes se publicaron más compras?",
-  "sql": "SELECT month(fecha_publicacion) AS mes, count(*) AS n FROM procesos GROUP BY ALL ORDER BY n DESC LIMIT 1",
+  "sql": "SELECT mes, count(*) AS n FROM procesos GROUP BY ALL ORDER BY n DESC LIMIT 1",
   "valor": [
-   3,
-   8114
+   "2026-03",
+   8265
   ]
  },
  {
