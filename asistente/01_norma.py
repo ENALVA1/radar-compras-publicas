@@ -250,6 +250,23 @@ def numerales(a):
                    "pagina": filas[0].get("pagina", a["pagina"])}
 
 
+# Dos formulas del reglamento son fracciones. La raya se pierde al leer el PDF.
+# Aqui se escriben de nuevo; se revisaron mirando la pagina.
+FRACCIONES = {"Po = Mb x Pmax Mo ": "Po = (Mb x Pmax) / Mo ",
+              "Penalidad diaria = 0.10 x monto F x plazo ": "Penalidad diaria = (0.10 x monto) / (F x plazo) "}
+
+
+def escribir_fracciones(registros):
+    """Devuelve las que no encontro: si la norma cambia, hay que revisarlas otra vez."""
+    faltan = set(FRACCIONES)
+    for r in registros:
+        for mala, buena in FRACCIONES.items():
+            if mala in r["texto"]:
+                r["texto"] = r["texto"].replace(mala, buena)
+                faltan.discard(mala)
+    return [f"No se encontro la formula: {x}" for x in sorted(faltan)]
+
+
 def quitar_guiones(registros):
     """Une las palabras cortadas al final del renglon ("contrata- ciones"). Respeta las compuestas ("costo-beneficio")."""
     enteros = " ".join(r["texto"] for r in registros).lower()
@@ -304,10 +321,12 @@ def main():
              for a in articulos(con_encabezado(f for p in paginas for f in p), norma)]
     registros = [r for a in lista for r in numerales(a)]
     quitar_guiones(registros)
+    sin_formula = escribir_fracciones(registros)
     NORMA.write_text(json.dumps(registros, ensure_ascii=False, indent=1), encoding="utf-8", newline="\n")
     hay = cantidades(registros)
     print(dict(hay), len(registros), "registros")
-    malos = controles(registros) + [f"{k}: hay {hay[k]} y deberian ser {n}" for k, n in ESPERADO.items() if hay[k] != n]
+    malos = controles(registros) + sin_formula
+    malos += [f"{k}: hay {hay[k]} y deberian ser {n}" for k, n in ESPERADO.items() if hay[k] != n]
     print("\n".join(malos) or "Controles: todo bien")
     return 1 if malos else 0
 

@@ -32,6 +32,12 @@ def convertir(filas):
     return registros
 
 
+def test_escribe_las_fracciones_y_avisa_si_falta_una():
+    registros = [{"texto": "Penalidad diaria = 0.10 x monto F x plazo Donde"}]
+    assert len(norma.escribir_fracciones(registros)) == 1
+    assert registros[0]["texto"] == "Penalidad diaria = (0.10 x monto) / (F x plazo) Donde"
+
+
 def test_un_registro_por_numeral_con_la_nota_aparte():
     r = convertir(FILAS)
     assert [x["numeral"] or x["numero"] for x in r] == ["1.1", "1.2", "1.3", "2", "Primera", "1", "2"]
