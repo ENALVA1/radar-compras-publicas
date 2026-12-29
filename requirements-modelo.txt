@@ -1,0 +1,5 @@
+# Fase 2: entrenar y evaluar el modelo
+lightgbm==4.7.0
+numpy==2.6.0
+scikit-learn==1.10.0
+scipy==1.18.1

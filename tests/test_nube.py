@@ -92,6 +92,6 @@ def test_la_barrera_detecta_cada_tipo(tipo, fuga):
 
 def test_la_barrera_no_confunde_identificadores_ni_montos():
     dni = PERSONA[2:10]
-    texto = json.dumps({"items": [{"id": dni, "totalValue": {"amount": float(PERSONA)}}], "x": "PN-10555555551abcde"})
+    texto = json.dumps({"items": [{"id": dni, "totalValue": {"amount": float(PERSONA)}}], "x": f"PN-{PERSONA}abcde"})
     assert not any(nube.barrera(texto, set(), {dni}, {dni}).values())       # id de item conocido
     assert nube.barrera(texto, set(), {dni}, set())["id_desconocido"] == 1  # el mismo numero, sin origen conocido

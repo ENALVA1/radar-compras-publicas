@@ -1,0 +1,35 @@
+{
+ "codigo": {
+  "02_base.py": "9515 57cb c70c 5b48 8e16 c163 d298 1451 e929 be04 0a98 a98d ce80 0b22 9067 5f08",
+  "convocatorias.sql": "d9dd 39fe ad92 d873 a2bc 02e2 0e4f 2eac 5a7a 4ff8 d48d f39f cbcd df34 023b 0b30",
+  "historiales.sql": "1f76 bdaf e279 6d63 4f8a d9fc ac53 f1fc 1d86 56d2 4513 311e c9f6 a456 3b48 2b60",
+  "03_convocatorias.py": "ca8d b534 6ef3 a3c8 e79a 91a3 f6fc e5b6 af32 39e0 28bd 22da 16a4 0d4a b839 cfb8",
+  "reglas.py": "10a9 6955 66e9 a5a7 d1a4 6bfb ad4a 00d8 5a8a 589d 1a15 3f16 3edd 2d88 5bcb 1abc",
+  "aprender.py": "36e8 d8d3 fb45 48b0 3d42 f7d3 c9fa fce0 19b0 a069 c623 cad6 9add f9a0 1de6 2455",
+  "metricas.py": "52a9 6539 65fb c5af 981e 0452 488c 51cf 7753 5c9d f02f ef61 9393 44f1 c563 e156",
+  "elegido.json": "7345 549c a05b 5f8c d40d e2bf 1d03 947c a5da 106e d21d 58b7 7b29 22ba b237 4144",
+  "08_prueba.py": "dd22 901b b8be c510 d40d dc35 2f13 ac2a 509f eb16 80cf 3372 8d75 759d 7dae 20e0"
+ },
+ "entrena": [
+  "2025-07-01",
+  "2026-01-31"
+ ],
+ "prueba": [
+  "2026-05-01",
+  "2026-06-30"
+ ],
+ "filas_para_aprender": 34330,
+ "convocatorias_evaluadas": 11677,
+ "modelo": "0904 15e1 6f5e 0145 f3e8 bd05 4d2d 2d7f 399a eccb f0d0 f1e4 61e8 8bca 1b78 60d7",
+ "variables": "aec3 0f58 088d d198 7432 6127 4825 1c8c a998 74e3 d8af 3c9c 9453 e5b9 51e3 4004",
+ "matriz_para_aprender": "89ec 276c ec36 02ec 8c5a e2e1 ae53 b58c 5a4b f3bd 68df ee05 1610 a0a4 fcfc 648a",
+ "matriz_evaluada": "7daf 5c13 17ad ec37 d894 c88f 6bc3 e540 bdc9 7575 b7ab 7eb4 e1c8 3bc3 3e1e b0d9",
+ "riesgos": "a1cb 1db8 4a80 0f54 fadb 4fd7 927f 4e96 b9ba ac55 8b11 61b8 5e3d 0192 e993 33df",
+ "versiones": {
+  "duckdb": "2.0.1",
+  "lightgbm": "4.7.0",
+  "numpy": "2.6.0",
+  "scikit-learn": "1.10.0",
+  "scipy": "1.18.1"
+ }
+}

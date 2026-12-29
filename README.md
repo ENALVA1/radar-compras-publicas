@@ -2,14 +2,15 @@
 
 **¿A quién le compra el Estado peruano, cuánto paga y qué compras se quedan sin proveedor?**
 Este proyecto toma los datos públicos de contrataciones de 2026, los ordena, comprueba si son confiables y los deja
-listos para responder ese tipo de preguntas.
+listos para responder ese tipo de preguntas. También estima, desde el día de la publicación, qué compras corren más riesgo
+de quedar desiertas.
 
 | | |
 |---|---|
 | Compras analizadas | 57,256 procesos y 65,455 ítems, publicados del 5 de enero al 2 de octubre de 2026 |
 | Comprobaciones sobre los datos | 57: pasan 44, hay 13 advertencias y ningún error |
-| Pruebas automáticas del código | 66, con datos inventados |
-| Herramientas | Python, SQL, PySpark, DuckDB, Databricks (Delta Lake), Power BI, pytest y GitHub Actions |
+| Pruebas automáticas del código | 132, con datos inventados |
+| Herramientas | Python, SQL, PySpark, DuckDB, Databricks (Delta Lake), scikit-learn, LightGBM, Power BI, pytest y GitHub Actions |
 
 ## Qué problema resuelve
 
@@ -57,6 +58,23 @@ con menos de 30 casos cerrados.
 
 El 28 de diciembre de 2026 se compararon 904 valores del tablero con DuckDB, sin filtros y con seis filtros distintos,
 y [todos coincidieron](docs/diseno_tablero.md#comparación-con-duckdb). El archivo está en [`powerbi/`](powerbi) y las definiciones, en el [diseño](docs/diseno_tablero.md).
+
+## ¿Se puede saber desde el primer día qué compra quedará desierta?
+
+En parte, sí. Un modelo estima ese riesgo el día en que se publica la compra y **se evaluó dos veces con compras que no había visto**:
+11,015 de mayo y junio de 2026, y 10,118 del 1 de agosto al 2 de octubre que ya tenían resultado. En la segunda, las predicciones
+quedaron guardadas, con su huella publicada, antes de recibir los resultados.
+
+![De cada 100 compras marcadas, quedaron desiertas 43 con el modelo y 36 con una regla simple en la prueba, y 47 y 35 en el examen final](docs/modelo_precision.svg)
+
+- **Ayuda a priorizar; no es un veredicto.** Más de la mitad de las compras marcadas no queda desierta. No califica a entidades, y no
+  se publican predicciones.
+- **No se recomienda en compras largas**, como las licitaciones públicas: ahí pasó una evaluación y falló la otra.
+- **Se cuidó no leer la respuesta.** El monto parece un gran dato, pero aparece cuando la compra avanza: lo tenía el 22 % de las que
+  seguían abiertas en octubre y el 91 % de esas mismas en diciembre. Por eso el modelo no lo usa.
+
+Para saber más: [ficha del modelo](docs/modelo_ficha.md), [un ejemplo con sus razones](docs/modelo_ejemplo.md),
+[seguimiento mes a mes](docs/modelo_seguimiento.md) y [diseño completo](docs/modelo_diseno.md).
 
 ## Cómo funciona
 
@@ -155,6 +173,16 @@ espacio de trabajo y `auth_type = external-browser`:
 .venv\Scripts\python -I src\10_comparar_databricks.py
 ```
 
+Para repetir el modelo hay que descargar también los datos de 2025. Los programas de `modelo/` están numerados en orden; la prueba ya
+abierta no se puede volver a abrir. Con estos se preparan los datos y se repite la elección:
+
+```powershell
+.venv\Scripts\python -I modelo\01_descargar_2025.py
+.venv\Scripts\python -I modelo\02_base.py
+.venv\Scripts\python -I modelo\03_convocatorias.py
+.venv\Scripts\python -I modelo\05_elegir.py
+```
+
 Las pruebas del código no necesitan los datos:
 
 ```powershell
@@ -195,7 +223,8 @@ completo de un participante, un correo o un teléfono. Las descripciones de proc
 - **El número de participantes no equivale a ofertas.** Los documentos revisados del OECE no definen ese campo.
 - **La limpieza de nombres en textos libres no es perfecta.** Podría quedar el nombre de alguien que no es proveedor.
 - El código acepta archivos mensuales bajados a mano del portal (`AAAA-MM_seace_v3_json.zip` y su `.sha`, en
-  `data/raw`), pero eso solo se probó con datos inventados.
+  `data/raw`). Así se leyeron los tres archivos del examen final, pero el proceso completo con ese tipo de archivo solo
+  se probó con datos inventados.
 
 ## Fuente y licencia de los datos
 

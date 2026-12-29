@@ -1,0 +1,8 @@
+{
+ "grupo": "A+B+C",
+ "modelo": "LightGBM",
+ "ajuste": {
+  "num_leaves": 7,
+  "n_estimators": 400
+ }
+}
