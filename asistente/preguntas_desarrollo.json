@@ -7,11 +7,12 @@
    "Reglamento 84",
    "Ley 56"
   ],
-  "respuesta": "Queda desierta. Antes de volver a convocar, la entidad debe hacer un informe con las causas.",
+  "respuesta": "Queda desierta.",
   "claves": [
    "desiert"
   ],
-  "evidencia": "cuando no se reciban ofertas"
+  "evidencia": "cuando no se reciban ofertas",
+  "detalle": "Antes de volver a convocar, la entidad debe hacer un informe con las causas."
  },
  {
   "id": "N02",
@@ -34,11 +35,12 @@
    "Ley 50",
    "Reglamento 45"
   ],
-  "respuesta": "No, está prohibido si busca evitar el procedimiento que corresponde. Hay excepciones, como una necesidad imprevisible.",
+  "respuesta": "No, está prohibido si busca evitar el procedimiento que corresponde.",
   "claves": [
    "prohibid"
   ],
-  "evidencia": "Se encuentra prohibido fraccionar"
+  "evidencia": "Se encuentra prohibido fraccionar",
+  "detalle": "Hay excepciones, como una necesidad imprevisible."
  },
  {
   "id": "N04",
@@ -172,11 +174,12 @@
   "articulos": [
    "Reglamento 113"
   ],
-  "respuesta": "El 10 % del monto del contrato original. En bienes y servicios no se pide si el contrato no pasa de 50 UIT.",
+  "respuesta": "El 10 % del monto del contrato original.",
   "claves": [
    "10"
   ],
-  "evidencia": "por una suma equivalente al 10% del monto del contrato original"
+  "evidencia": "por una suma equivalente al 10% del monto del contrato original",
+  "detalle": "En bienes y servicios no se pide si el contrato no pasa de 50 UIT."
  },
  {
   "id": "N14",
@@ -211,11 +214,12 @@
   "articulos": [
    "Reglamento 78"
   ],
-  "respuesta": "Sí, si no cambia lo esencial de la oferta. Hay 2 días hábiles y se pueden pedir 2 más.",
+  "respuesta": "Sí, si no cambia lo esencial de la oferta. La entidad da un plazo para corregirlo.",
   "claves": [
    "2"
   ],
-  "evidencia": "dentro el plazo de dos días hábiles"
+  "evidencia": "dentro el plazo de dos días hábiles",
+  "detalle": "Son 2 días hábiles y se pueden pedir 2 más."
  },
  {
   "id": "N17",
@@ -280,11 +284,12 @@
   "articulos": [
    "Ley 91"
   ],
-  "respuesta": "Sí, con la inhabilitación definitiva: por faltas graves, si en los últimos 4 años ya tuvo más de dos inhabilitaciones temporales que suman más de 36 meses.",
+  "respuesta": "Sí, con la sanción de inhabilitación definitiva.",
   "claves": [
    "36"
   ],
-  "evidencia": "sumen más de treinta y seis meses"
+  "evidencia": "sumen más de treinta y seis meses",
+  "detalle": "Es por faltas graves, si en los últimos 4 años ya tuvo más de dos inhabilitaciones temporales que suman más de 36 meses."
  },
  {
   "id": "N22",
@@ -428,7 +433,8 @@
   "valor": [
    "bienes",
    19.49
-  ]
+  ],
+  "basta": 1
  },
  {
   "id": "D06",
@@ -456,7 +462,8 @@
   "valor": [
    "2026-03",
    8265
-  ]
+  ],
+  "basta": 1
  },
  {
   "id": "D09",
@@ -488,12 +495,13 @@
  {
   "id": "D12",
   "tipo": "datos",
-  "pregunta": "Entre los departamentos con al menos 500 compras terminadas, ¿dónde quedan más compras con algo desierto?",
+  "pregunta": "Entre los departamentos con al menos 500 compras terminadas, ¿en cuál es más alto el porcentaje de compras con algo desierto?",
   "sql": "SELECT departamento, 100.0 * avg(desierto::INT) AS tasa FROM procesos WHERE cerrado GROUP BY ALL HAVING count(*) >= 500 ORDER BY tasa DESC LIMIT 1",
   "valor": [
    "LAMBAYEQUE",
    24.4
-  ]
+  ],
+  "basta": 1
  },
  {
   "id": "D13",
@@ -512,7 +520,8 @@
   "valor": [
    "Licitación Pública Abreviada",
    16609
-  ]
+  ],
+  "basta": 1
  },
  {
   "id": "D15",
