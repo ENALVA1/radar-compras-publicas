@@ -48,7 +48,8 @@ def redactar(sel, k, elegido, palabras):
     return f"""# Fase 2: qué modelo se eligió
 
 Generado por `modelo/07_resultado.py`. Solo usa entrenamiento (julio a noviembre de 2025) y validación (marzo y abril de 2026).
-**La prueba de mayo y junio sigue sin abrirse**, así que estas cifras son optimistas: con ellas se eligió.
+**Estas cifras son optimistas, porque con ellas se eligió.** La prueba de mayo y junio estaba cerrada; su resultado está en
+`docs/modelo_prueba.json`.
 
 ## Comparación en validación
 

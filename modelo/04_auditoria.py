@@ -360,6 +360,13 @@ Se predice con el modelo ya congelado y se compara con lo que muestre el portal 
   las dos copias y se dirá qué porcentaje cambió en cada una.
 - Al recibir los archivos de diciembre se anotará su SHA-256 antes de abrirlos.
 
+**Cómo se hace** (`modelo/09_examen.py`, escrito antes de tener los archivos). El ajuste es el mismo; se vuelve a entrenar con lo publicado
+del 1 de julio de 2025 al 30 de abril de 2026 y conocido antes del 1 de agosto, igual que las reglas. Se predicen todas las de la
+cohorte, sin mirar su estado, y el riesgo de cada una queda guardado en la laptop. Aquí se publica solo la huella de ese archivo
+(`modelo/examen_congelado.json`). Cambiar una predicción, una lista, un archivo del portal o el código impide abrir el examen. También
+se detiene si aparece menos del 95 % de la cohorte: primero habría que saber por qué. Las que sigan abiertas, se anularan o no aparezcan
+quedan fuera del resultado principal, y se dan los dos extremos con ellas.
+
 Las listas están solo en la laptop, sin estados ni resultados. Su SHA-256 demuestra que no cambian:
 cohorte `{r["hash"][0][:32]}` `{r["hash"][0][32:]}`; abiertas `{r["hash"][1][:32]}` `{r["hash"][1][32:]}`.
 
