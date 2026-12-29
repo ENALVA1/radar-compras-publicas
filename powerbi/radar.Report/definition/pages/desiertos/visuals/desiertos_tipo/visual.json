@@ -188,6 +188,13 @@
                   "Value": "1L"
                 }
               }
+            },
+            "labelPosition": {
+              "expr": {
+                "Literal": {
+                  "Value": "'OutsideEnd'"
+                }
+              }
             }
           }
         }
@@ -335,8 +342,13 @@
             },
             "text": {
               "expr": {
-                "Literal": {
-                  "Value": "'Tasa por tipo de compra'"
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Medidas"
+                    }
+                  },
+                  "Property": "Titulo tasa por tipo"
                 }
               }
             },

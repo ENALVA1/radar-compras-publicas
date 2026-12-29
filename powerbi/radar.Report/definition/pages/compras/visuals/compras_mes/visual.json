@@ -3,9 +3,9 @@
   "name": "compras_mes",
   "position": {
     "x": 24,
-    "y": 396,
+    "y": 424,
     "z": 10000,
-    "height": 236,
+    "height": 208,
     "width": 608,
     "tabOrder": 10000
   },
@@ -168,6 +168,13 @@
               "expr": {
                 "Literal": {
                   "Value": "0L"
+                }
+              }
+            },
+            "labelPosition": {
+              "expr": {
+                "Literal": {
+                  "Value": "'OutsideEnd'"
                 }
               }
             }

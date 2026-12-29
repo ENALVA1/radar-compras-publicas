@@ -28,7 +28,6 @@
               },
               "queryRef": "calidad_controles.regla",
               "nativeQueryRef": "regla",
-              "active": true,
               "displayName": "Regla"
             },
             {
@@ -97,36 +96,60 @@
           }
         }
       ],
-      "grid": [
+      "columnHeaders": [
         {
           "properties": {
-            "textSize": {
+            "autoSizeColumnWidth": {
               "expr": {
                 "Literal": {
-                  "Value": "9D"
-                }
-              }
-            },
-            "rowPadding": {
-              "expr": {
-                "Literal": {
-                  "Value": "3D"
+                  "Value": "false"
                 }
               }
             }
           }
         }
       ],
-      "values": [
+      "columnWidth": [
         {
           "properties": {
-            "wordWrap": {
+            "value": {
               "expr": {
                 "Literal": {
-                  "Value": "true"
+                  "Value": "350D"
                 }
               }
             }
+          },
+          "selector": {
+            "metadata": "calidad_controles.regla"
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "105D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "Medidas.Filas en el original"
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "120D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "Medidas.Filas en nuestras tablas"
           }
         }
       ]

@@ -23,7 +23,7 @@ table Medidas
 
 	/// Procesos que la fuente publica con monto cero.
 	measure '% sin monto' = DIVIDE ( CALCULATE ( [Procesos], hecho_proceso[monto_informado] = FALSE () ), [Procesos] )
-		formatString: 0.0%
+		formatString: 0.0 %
 		displayFolder: 1 Compras
 
 	/// Solo vigentes.
@@ -37,11 +37,11 @@ table Medidas
 		displayFolder: 2 Ganadores
 
 	measure '% de adjudicaciones' = DIVIDE ( [Adjudicaciones], CALCULATE ( [Adjudicaciones], ALL ( resumen_adjudicacion[tipo_ganador] ) ) )
-		formatString: 0.0%
+		formatString: 0.0 %
 		displayFolder: 2 Ganadores
 
 	measure '% del monto' = DIVIDE ( [Monto adjudicado (millones)], CALCULATE ( [Monto adjudicado (millones)], ALL ( resumen_adjudicacion[tipo_ganador] ) ) )
-		formatString: 0.0%
+		formatString: 0.0 %
 		displayFolder: 2 Ganadores
 
 	/// Casos cerrados necesarios para mostrar una tasa.
@@ -56,12 +56,12 @@ table Medidas
 
 	/// Sobre todos los procesos: engaña en los meses recientes.
 	measure 'Tasa simple' = DIVIDE ( CALCULATE ( [Procesos], hecho_proceso[tiene_desierto] = TRUE () ), [Procesos] )
-		formatString: 0.0%
+		formatString: 0.0 %
 		displayFolder: 3 Desiertos
 
 	/// Solo sobre procesos cerrados.
 	measure 'Tasa de desiertos' = IF ( [Procesos cerrados] >= [Minimo de casos], DIVIDE ( CALCULATE ( [Procesos cerrados], hecho_proceso[tiene_desierto] = TRUE () ), [Procesos cerrados] ) )
-		formatString: 0.0%
+		formatString: 0.0 %
 		displayFolder: 3 Desiertos
 
 	measure 'Items cerrados' = SUM ( resumen_grupo[items_cerrados] )
@@ -69,7 +69,7 @@ table Medidas
 		displayFolder: 3 Desiertos
 
 	measure 'Tasa por item' = IF ( [Items cerrados] >= [Minimo de casos], DIVIDE ( SUM ( resumen_grupo[items_desiertos] ), [Items cerrados] ) )
-		formatString: 0.0%
+		formatString: 0.0 %
 		displayFolder: 3 Desiertos
 
 	/// Los 12 grupos con mayor tasa. Deja fuera los items sin codigo y los grupos pequeños.
@@ -82,7 +82,7 @@ table Medidas
 			VAR mayores = TOPN ( 12, grupos, [Tasa por item], DESC )
 			RETURN
 			    IF ( SELECTEDVALUE ( resumen_grupo[grupo] ) IN mayores, [Tasa por item] )
-		formatString: 0.0%
+		formatString: 0.0 %
 		displayFolder: 3 Desiertos
 
 	measure 'Controles' = COUNTROWS ( calidad_controles )
@@ -102,7 +102,7 @@ table Medidas
 		displayFolder: 4 Calidad
 
 	measure '% de filas con problema' = DIVIDE ( SUM ( calidad_controles[filas_con_problema] ), SUM ( calidad_controles[filas_revisadas] ) )
-		formatString: 0.0%
+		formatString: 0.0 %
 		displayFolder: 4 Calidad
 
 	/// Contadas por separado en el archivo de la fuente.
@@ -129,29 +129,48 @@ table Medidas
 			VAR mayor = MAXX ( TOPN ( 1, lugares, [Monto convocado (millones)] ), dim_entidad[departamento] )
 			VAR p = DIVIDE ( CALCULATE ( [Monto convocado (millones)], dim_entidad[departamento] = mayor ), [Monto convocado (millones)] )
 			RETURN
-			    IF ( COUNTROWS ( lugares ) = 1, "Monto convocado en " & mayor,
-			        "Las entidades de " & mayor & " convocan el " & FORMAT ( 100 * p, "0.0", "es-PE" ) & " %" & " del monto" )
+			    IF ( COUNTROWS ( lugares ) = 1, "Monto convocado en " & mayor & " (millones de soles)",
+			        "Las entidades de " & mayor & " convocan el " & FORMAT ( 100 * p, "0.0", "es-PE" ) & " %" & " del monto (millones de soles)" )
 		displayFolder: 5 Textos
 
-	measure 'Nota monto' = "Es el monto convocado, no el pagado. S/ " & FORMAT ( [Monto repetido (millones)] + 0, "#,0", "es-PE" ) & " millones repiten la misma convocatoria con otro código, y el " & FORMAT ( 100 * [% sin monto], "0.0", "es-PE" ) & " %" & " de los procesos no publica monto. El departamento es el de la entidad, no el lugar de la obra. * Mes incompleto."
+	measure 'Nota monto' = "Es el monto convocado, no el pagado. S/ " & FORMAT ( [Monto repetido (millones)] + 0, "#,0", "es-PE" ) & " millones repiten la misma convocatoria con otro código, y el " & FORMAT ( 100 * ( [% sin monto] + 0 ), "0.0", "es-PE" ) & " %" & " de los procesos no publica monto. El departamento es el de la entidad, no el lugar de la obra. * Mes incompleto."
 		displayFolder: 5 Textos
 
 	measure 'Titulo ganadores' =
 			VAR a = CALCULATE ( [% de adjudicaciones], resumen_adjudicacion[tipo_ganador] = "Consorcio" )
 			VAR m = CALCULATE ( [% del monto], resumen_adjudicacion[tipo_ganador] = "Consorcio" )
 			RETURN
-			    "Los consorcios obtienen el " & FORMAT ( 100 * a, "0.0", "es-PE" ) & " %" & " de las adjudicaciones y el " & FORMAT ( 100 * m, "0.0", "es-PE" ) & " %" & " del monto"
+			    IF ( ISBLANK ( [Adjudicaciones] ), "No hay adjudicaciones vigentes con estos filtros",
+			        "Los consorcios obtienen el " & FORMAT ( 100 * ( a + 0 ), "0.0", "es-PE" ) & " %" & " de las adjudicaciones y el " & FORMAT ( 100 * ( m + 0 ), "0.0", "es-PE" ) & " %" & " del monto" )
 		displayFolder: 5 Textos
 
 	measure 'Titulo ganadores por tipo' =
 			VAR o = CALCULATE ( [% del monto], resumen_adjudicacion[tipo_ganador] = "Consorcio", dim_procedimiento[tipo_compra] = "Obras" )
 			VAR b = CALCULATE ( [% del monto], resumen_adjudicacion[tipo_ganador] = "Consorcio", dim_procedimiento[tipo_compra] = "Bienes" )
 			RETURN
-			    IF ( ISFILTERED ( dim_procedimiento[tipo_compra] ), "Parte del monto según quién gana",
-			        "Los consorcios reciben el " & FORMAT ( 100 * o, "0.0", "es-PE" ) & " %" & " del monto en obras y el " & FORMAT ( 100 * b, "0.0", "es-PE" ) & " %" & " en bienes" )
+			    IF ( ISFILTERED ( dim_procedimiento[tipo_compra] ) || o + b = 0, "Parte del monto según quién gana",
+			        "Los consorcios reciben el " & FORMAT ( 100 * ( o + 0 ), "0.0", "es-PE" ) & " %" & " del monto en obras y el " & FORMAT ( 100 * ( b + 0 ), "0.0", "es-PE" ) & " %" & " en bienes" )
 		displayFolder: 5 Textos
 
-	measure 'Titulo meses' = "Desiertos: " & FORMAT ( 100 * [Tasa de desiertos], "0.0", "es-PE" ) & " %" & " de los procesos cerrados. La tasa simple (" & FORMAT ( 100 * [Tasa simple], "0.0", "es-PE" ) & " %" & ") baja al final sin que nada mejore"
+	measure 'Titulo meses' =
+			SWITCH ( TRUE (),
+			    ISBLANK ( [Tasa de desiertos] ), "Muy pocos procesos cerrados (" & FORMAT ( [Procesos cerrados] + 0, "#,0", "es-PE" ) & ") para mostrar una tasa",
+			    ISFILTERED ( dim_mes[nombre] ), "Desiertos: " & FORMAT ( 100 * [Tasa de desiertos], "0.0", "es-PE" ) & " %" & " de los procesos cerrados y " & FORMAT ( 100 * [Tasa simple], "0.0", "es-PE" ) & " %" & " de todos",
+			    "Desiertos: " & FORMAT ( 100 * [Tasa de desiertos], "0.0", "es-PE" ) & " %" & " de los procesos cerrados. La tasa simple (" & FORMAT ( 100 * [Tasa simple], "0.0", "es-PE" ) & " %" & ") baja al final sin que nada mejore" )
+		displayFolder: 5 Textos
+
+	/// La tasa como texto: evita que la tarjeta diga (En blanco).
+	measure 'Tasa en tarjeta' = IF ( ISBLANK ( [Tasa de desiertos] ), "Sin tasa", FORMAT ( 100 * [Tasa de desiertos], "0.0", "es-PE" ) & " %" )
+		displayFolder: 5 Textos
+
+	measure 'Titulo tasa por tipo' =
+			IF ( COUNTROWS ( FILTER ( VALUES ( dim_procedimiento[tipo_compra] ), NOT ISBLANK ( [Tasa de desiertos] ) ) ) > 0,
+			    "Tasa por tipo de compra", "Muy pocos procesos cerrados por tipo de compra" )
+		displayFolder: 5 Textos
+
+	measure 'Titulo tasa por departamento' =
+			IF ( COUNTROWS ( FILTER ( VALUES ( dim_entidad[departamento] ), NOT ISBLANK ( [Tasa de desiertos] ) ) ) > 0,
+			    "Tasa por departamento de la entidad", "Muy pocos procesos cerrados por departamento" )
 		displayFolder: 5 Textos
 
 	measure 'Titulo grupos' =
@@ -159,19 +178,29 @@ table Medidas
 			VAR mayor = MAXX ( TOPN ( 1, grupos, [Tasa por item] ), resumen_grupo[grupo] )
 			VAR t = CALCULATE ( [Tasa por item], resumen_grupo[grupo] = mayor )
 			RETURN
-			    mayor & ": " & FORMAT ( 100 * t, "0.0", "es-PE" ) & " %" & " de ítems desiertos, frente a " & FORMAT ( 100 * [Tasa por item], "0.0", "es-PE" ) & " %" & " del total"
+			    IF ( ISBLANK ( [Tasa por item] ) || ISBLANK ( t ), "Muy pocos ítems cerrados para mostrar tasas por grupo",
+			        mayor & ": " & FORMAT ( 100 * t, "0.0", "es-PE" ) & " %" & " de ítems desiertos, frente a " & FORMAT ( 100 * [Tasa por item], "0.0", "es-PE" ) & " %" & " del total" )
 		displayFolder: 5 Textos
 
 	measure 'Nota grupos' =
 			VAR fuera = CALCULATE ( [Items cerrados], resumen_grupo[tiene_grupo] = FALSE () )
 			RETURN
-			    "12 mayores tasas. Quedan fuera " & FORMAT ( fuera, "#,0", "es-PE" ) & " ítems (" & FORMAT ( 100 * DIVIDE ( fuera, [Items cerrados] ), "0.0", "es-PE" ) & " %" & ") sin código o de grupos pequeños"
+			    IF ( ISBLANK ( [Tasa por item] ), "Se necesitan al menos " & [Minimo de casos] & " ítems cerrados", "12 mayores tasas. Quedan fuera " & FORMAT ( fuera + 0, "#,0", "es-PE" ) & " ítems (" & FORMAT ( 100 * ( DIVIDE ( fuera, [Items cerrados] ) + 0 ), "0.0", "es-PE" ) & " %" & ") sin código o de grupos pequeños" )
 		displayFolder: 5 Textos
 
 	measure 'Nota desiertos' =
 			VAR otra = CALCULATE ( [Procesos], hecho_proceso[es_reconvocatoria] = TRUE () )
 			RETURN
-			    "La tasa es por convocatoria, no por compra: " & FORMAT ( otra, "#,0", "es-PE" ) & " procesos son una segunda convocatoria o posterior. Desierto: al menos un ítem quedó sin proveedor. No indica una falta de la entidad: puede deberse al precio, a los requisitos o a que hay pocos proveedores. Sin tasa si hay menos de " & [Minimo de casos] & " casos cerrados."
+			    "La tasa es por convocatoria, no por compra: " & FORMAT ( otra + 0, "#,0", "es-PE" ) & " procesos son una segunda convocatoria o posterior. Desierto: al menos un ítem quedó sin proveedor. No indica una falta de la entidad: puede deberse al precio, a los requisitos o a que hay pocos proveedores, y estos datos no explican las diferencias entre departamentos. Sin tasa si hay menos de " & [Minimo de casos] & " casos cerrados."
+		displayFolder: 5 Textos
+
+	/// Fuente y periodo. No cambia con los filtros.
+	measure 'Pie' =
+			VAR desde = CALCULATE ( MIN ( dim_mes[primer_dia] ), ALL ( dim_mes ) )
+			VAR hasta = CALCULATE ( MAX ( dim_mes[ultimo_dia] ), ALL ( dim_mes ) )
+			RETURN
+			    "Fuente: OECE, a través de Open Contracting Partnership, CC BY 4.0. Datos transformados. Procesos publicados del "
+			        & DAY ( desde ) & " de " & LOWER ( FORMAT ( desde, "mmmm", "es-PE" ) ) & " al " & DAY ( hasta ) & " de " & LOWER ( FORMAT ( hasta, "mmmm", "es-PE" ) ) & " de " & YEAR ( hasta ) & "."
 		displayFolder: 5 Textos
 
 	measure 'Titulo calidad' =

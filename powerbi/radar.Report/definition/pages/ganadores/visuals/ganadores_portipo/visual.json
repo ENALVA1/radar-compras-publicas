@@ -10,7 +10,7 @@
     "tabOrder": 7000
   },
   "visual": {
-    "visualType": "hundredPercentStackedBarChart",
+    "visualType": "barChart",
     "query": {
       "queryState": {
         "Category": {
@@ -61,11 +61,43 @@
                       "Entity": "Medidas"
                     }
                   },
+                  "Property": "% del monto"
+                }
+              },
+              "queryRef": "Medidas.% del monto",
+              "nativeQueryRef": "% del monto"
+            }
+          ]
+        },
+        "Tooltips": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Medidas"
+                    }
+                  },
                   "Property": "Monto adjudicado (millones)"
                 }
               },
               "queryRef": "Medidas.Monto adjudicado (millones)",
               "nativeQueryRef": "Monto adjudicado (millones)"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Medidas"
+                    }
+                  },
+                  "Property": "Adjudicaciones"
+                }
+              },
+              "queryRef": "Medidas.Adjudicaciones",
+              "nativeQueryRef": "Adjudicaciones"
             }
           ]
         }
@@ -144,6 +176,13 @@
                   "Value": "false"
                 }
               }
+            },
+            "end": {
+              "expr": {
+                "Literal": {
+                  "Value": "1D"
+                }
+              }
             }
           }
         }
@@ -170,7 +209,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#1E2B33'"
+                      "Value": "'#FFFFFF'"
                     }
                   }
                 }
@@ -200,6 +239,13 @@
               "expr": {
                 "Literal": {
                   "Value": "true"
+                }
+              }
+            },
+            "showTitle": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
                 }
               }
             },
@@ -280,7 +326,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#D39A1E'"
+                      "Value": "'#A8700A'"
                     }
                   }
                 }
@@ -321,7 +367,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#B49AD8'"
+                      "Value": "'#8A66BD'"
                     }
                   }
                 }
@@ -362,7 +408,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#55565C'"
+                      "Value": "'#3F4045'"
                     }
                   }
                 }

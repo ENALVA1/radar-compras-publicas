@@ -36,9 +36,9 @@ La definición es una decisión nuestra. Con otras dos, el resultado cambia poco
 
 | Definición | Procesos cerrados | Tasa de desiertos % |
 |---|---|---|
-| **La que usamos** | 47,332 | 16.1 |
 | Más amplia: solo cuentan como abiertos los convocados, suspendidos o sin estado | 48,694 | 15.7 |
 | Más estricta: también quedan abiertos los adjudicados sin consentir | 45,641 | 16.7 |
+| **La que usamos** | 47,332 | 16.1 |
 
 "Desierto" aquí significa que **al menos un ítem** del proceso quedó sin proveedor.
 
@@ -85,11 +85,11 @@ Con menos de 30 casos cerrados, la tasa queda en blanco: un solo caso la moverí
 
 | Departamento (5 mayores) | Procesos | Millones de soles |
 |---|---|---|
-| LIMA | 15,701 | 23,106.9 |
-| CUSCO | 4,839 | 3,957.7 |
-| ANCASH | 3,648 | 3,809.7 |
-| PIURA | 1,690 | 3,796.2 |
-| JUNIN | 2,472 | 3,557.3 |
+| Lima | 15,701 | 23,106.9 |
+| Cusco | 4,839 | 3,957.7 |
+| Áncash | 3,648 | 3,809.7 |
+| Piura | 1,690 | 3,796.2 |
+| Junín | 2,472 | 3,557.3 |
 
 **El monto convocado está inflado:** S/ 9,403.0 millones repiten la entidad, el nombre, la descripción y el monto de
 otro registro ([detalle](reconvocatorias.md)). La página lo advierte en una nota.
@@ -148,7 +148,7 @@ Nota visible: "Un consorcio recibe un código nuevo en cada participación. No s
 |---|---|---|
 | Combustibles y lubricantes | 2,659 | 33.2 |
 | Servicios de salud | 713 | 30.3 |
-| Concesión de alimentos y servicios al personal | 619 | 27.6 |
+| Servicios de alimentación | 619 | 27.6 |
 | Tuberías, filtros y climatización | 302 | 20.5 |
 | Servicios agropecuarios | 341 | 20.2 |
 | Vehículos y repuestos | 476 | 18.9 |
@@ -156,7 +156,7 @@ Nota visible: "Un consorcio recibe un código nuevo en cada participación. No s
 | Sin código de catálogo | 9,497 | 18.6 |
 | Otros grupos | 3,734 | 17.8 |
 | Ingeniería y supervisión de obras | 4,580 | 17.3 |
-| Equipos informáticos y de comunicación | 310 | 17.1 |
+| Informática y comunicaciones | 310 | 17.1 |
 | Productos agropecuarios | 575 | 16.9 |
 | Medicamentos | 1,334 | 16.0 |
 | Laboratorio | 949 | 15.3 |
@@ -176,31 +176,31 @@ Nota visible: "Un consorcio recibe un código nuevo en cada participación. No s
 
 | Departamento | Procesos | Tasa simple % | Cerrados | Tasa sobre cerrados % |
 |---|---|---|---|---|
-| LAMBAYEQUE | 1,212 | 19.5 | 959 | 24.4 |
-| MOQUEGUA | 1,112 | 18.2 | 882 | 22.8 |
-| JUNIN | 2,472 | 17.2 | 2,035 | 20.8 |
-| CUSCO | 4,839 | 17.8 | 4,113 | 20.7 |
-| HUANCAVELICA | 1,387 | 16.9 | 1,175 | 20.0 |
-| PUNO | 3,064 | 16.7 | 2,544 | 19.9 |
-| MADRE DE DIOS | 494 | 16.8 | 424 | 19.6 |
-| LA LIBERTAD | 2,062 | 15.6 | 1,666 | 19.3 |
-| TACNA | 994 | 15.6 | 803 | 18.9 |
-| CALLAO | 980 | 14.6 | 774 | 18.5 |
-| AREQUIPA | 2,235 | 14.6 | 1,759 | 18.2 |
-| AYACUCHO | 2,081 | 15.4 | 1,828 | 17.5 |
-| PASCO | 769 | 14.0 | 606 | 17.3 |
-| APURIMAC | 2,444 | 14.4 | 2,065 | 17.0 |
-| HUANUCO | 1,726 | 14.5 | 1,477 | 16.7 |
-| UCAYALI | 1,202 | 13.4 | 995 | 16.1 |
-| SAN MARTIN | 1,163 | 12.6 | 1,012 | 14.4 |
-| PIURA | 1,690 | 11.6 | 1,391 | 13.9 |
-| LIMA | 15,701 | 11.0 | 12,908 | 13.0 |
-| AMAZONAS | 844 | 11.1 | 720 | 12.8 |
-| ANCASH | 3,648 | 10.4 | 2,957 | 12.7 |
-| ICA | 1,117 | 9.9 | 897 | 12.4 |
-| LORETO | 1,326 | 10.0 | 1,158 | 11.2 |
-| CAJAMARCA | 2,391 | 9.0 | 1,900 | 11.1 |
-| TUMBES | 303 | 9.9 | 284 | 10.6 |
+| Lambayeque | 1,212 | 19.5 | 959 | 24.4 |
+| Moquegua | 1,112 | 18.2 | 882 | 22.8 |
+| Junín | 2,472 | 17.2 | 2,035 | 20.8 |
+| Cusco | 4,839 | 17.8 | 4,113 | 20.7 |
+| Huancavelica | 1,387 | 16.9 | 1,175 | 20.0 |
+| Puno | 3,064 | 16.7 | 2,544 | 19.9 |
+| Madre de Dios | 494 | 16.8 | 424 | 19.6 |
+| La Libertad | 2,062 | 15.6 | 1,666 | 19.3 |
+| Tacna | 994 | 15.6 | 803 | 18.9 |
+| Callao | 980 | 14.6 | 774 | 18.5 |
+| Arequipa | 2,235 | 14.6 | 1,759 | 18.2 |
+| Ayacucho | 2,081 | 15.4 | 1,828 | 17.5 |
+| Pasco | 769 | 14.0 | 606 | 17.3 |
+| Apurímac | 2,444 | 14.4 | 2,065 | 17.0 |
+| Huánuco | 1,726 | 14.5 | 1,477 | 16.7 |
+| Ucayali | 1,202 | 13.4 | 995 | 16.1 |
+| San Martín | 1,163 | 12.6 | 1,012 | 14.4 |
+| Piura | 1,690 | 11.6 | 1,391 | 13.9 |
+| Lima | 15,701 | 11.0 | 12,908 | 13.0 |
+| Amazonas | 844 | 11.1 | 720 | 12.8 |
+| Áncash | 3,648 | 10.4 | 2,957 | 12.7 |
+| Ica | 1,117 | 9.9 | 897 | 12.4 |
+| Loreto | 1,326 | 10.0 | 1,158 | 11.2 |
+| Cajamarca | 2,391 | 9.0 | 1,900 | 11.1 |
+| Tumbes | 303 | 9.9 | 284 | 10.6 |
 
 El gráfico muestra los 12 grupos con mayor tasa. Deja fuera 13,231 ítems sin código o de grupos pequeños, y lo dice en una
 nota. La tasa es **por convocatoria, no por compra**: 7,236 procesos son una segunda convocatoria o posterior.

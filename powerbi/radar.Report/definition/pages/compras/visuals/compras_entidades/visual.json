@@ -2,11 +2,11 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.9.0/schema.json",
   "name": "compras_entidades",
   "position": {
-    "x": 648,
-    "y": 72,
+    "x": 24,
+    "y": 156,
     "z": 7000,
-    "height": 84,
-    "width": 296,
+    "height": 76,
+    "width": 300,
     "tabOrder": 7000
   },
   "visual": {

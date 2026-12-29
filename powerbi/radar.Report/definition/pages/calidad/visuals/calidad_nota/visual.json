@@ -2,11 +2,11 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.9.0/schema.json",
   "name": "calidad_nota",
   "position": {
-    "x": 24,
-    "y": 640,
+    "x": 20,
+    "y": 630,
     "z": 8000,
-    "height": 44,
-    "width": 1232,
+    "height": 56,
+    "width": 1236,
     "tabOrder": 8000
   },
   "visual": {

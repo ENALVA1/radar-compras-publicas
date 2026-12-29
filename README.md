@@ -6,10 +6,10 @@ listos para responder ese tipo de preguntas.
 
 | | |
 |---|---|
-| Compras analizadas | 57,256 procesos y 65,455 ítems, convocados entre enero y el 4 de octubre de 2026 |
+| Compras analizadas | 57,256 procesos y 65,455 ítems, publicados del 5 de enero al 2 de octubre de 2026 |
 | Comprobaciones sobre los datos | 57: pasan 44, hay 13 advertencias y ningún error |
 | Pruebas automáticas del código | 66, con datos inventados |
-| Herramientas | Python, SQL, PySpark, DuckDB, Databricks (Delta Lake), pytest y GitHub Actions |
+| Herramientas | Python, SQL, PySpark, DuckDB, Databricks (Delta Lake), Power BI, pytest y GitHub Actions |
 
 ## Qué problema resuelve
 
@@ -33,6 +33,30 @@ constancia de qué tan confiable es el resultado.
   tardío; los datos no permiten afirmar que haya una irregularidad.
 
 El detalle está en el [reporte de calidad](docs/reporte_calidad.md).
+
+## El tablero
+
+Cuatro páginas en Power BI, una por pregunta. Los títulos con cifras se recalculan al filtrar, y no se muestra una tasa
+con menos de 30 casos cerrados.
+
+**1. En qué y dónde compra el Estado**
+
+![Página 1: monto convocado por tipo de compra, mes y departamento](docs/tablero_1_compras.png)
+
+**2. Quién gana**
+
+![Página 2: parte de las adjudicaciones y del monto por tipo de ganador](docs/tablero_2_ganadores.png)
+
+**3. Qué compras se quedan sin proveedor**
+
+![Página 3: tasa de desiertos por mes, tipo de compra, grupo y departamento](docs/tablero_3_desiertos.png)
+
+**4. Se puede confiar en estos datos**
+
+![Página 4: reglas que los datos incumplen y su conteo en el original](docs/tablero_4_calidad.png)
+
+El 28 de diciembre de 2026 se compararon 850 valores del tablero con DuckDB, sin filtros y con seis filtros distintos,
+y todos coincidieron. El archivo está en [`powerbi/`](powerbi) y las definiciones, en el [diseño](docs/diseno_tablero.md).
 
 ## Cómo funciona
 
@@ -66,7 +90,8 @@ flowchart LR
 
 El job está [definido como código](databricks/job.json) y se activa cuando llega un archivo nuevo. Repetirlo no duplica
 datos: cada mes se reconoce por la huella de su archivo y, si cambió, se reemplaza entero. Los resultados se
-[comparan con DuckDB](docs/comparacion_databricks.md) mes por mes y fila por fila.
+[comparan con DuckDB](docs/comparacion_databricks.md) mes por mes y fila por fila. También se probó con un total falso a
+propósito: el control falló y las tablas finales no cambiaron.
 
 ## Las tablas finales
 
@@ -113,8 +138,8 @@ Después se pueden generar los archivos sin datos personales para la nube y las 
 .venv\Scripts\python -I src\07_exportar_tablero.py
 ```
 
-El tablero está en `powerbi/`, en formato de texto (PBIP), y falta revisarlo abierto en Power BI. Su
-[diseño](docs/diseno_tablero.md) incluye los valores de control. Este comando crea una copia local con la ruta de los datos:
+El tablero está guardado como texto (PBIP), sin datos. Este comando crea en `data/powerbi_local` una copia con la ruta de
+tus datos; ábrela con Power BI Desktop y pulsa **Actualizar**:
 
 ```powershell
 .venv\Scripts\python -I src\11_tablero.py preparar

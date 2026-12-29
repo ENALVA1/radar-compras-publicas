@@ -22,22 +22,30 @@ MINIMO = 30  # casos cerrados necesarios para mostrar una tasa
 GRUPOS = {
     "10": "Productos agropecuarios", "12": "Químicos y gases", "15": "Combustibles y lubricantes",
     "25": "Vehículos y repuestos", "30": "Materiales de construcción", "40": "Tuberías, filtros y climatización",
-    "41": "Laboratorio", "42": "Equipos e insumos médicos", "43": "Equipos informáticos y de comunicación",
+    "41": "Laboratorio", "42": "Equipos e insumos médicos", "43": "Informática y comunicaciones",
     "50": "Alimentos", "51": "Medicamentos", "53": "Ropa y uniformes", "70": "Servicios agropecuarios",
     "72": "Obras y mantenimiento de infraestructura", "76": "Limpieza y residuos", "77": "Servicios ambientales",
     "78": "Transporte y alquiler de vehículos", "80": "Alquiler de locales y gestión",
     "81": "Ingeniería y supervisión de obras", "82": "Impresión, publicidad y difusión",
     "83": "Internet, agua y otros servicios públicos", "84": "Seguros y servicios financieros",
-    "85": "Servicios de salud", "91": "Concesión de alimentos y servicios al personal", "92": "Seguridad y vigilancia",
+    "85": "Servicios de salud", "91": "Servicios de alimentación", "92": "Seguridad y vigilancia",
 }
 
+# La fuente los publica en mayusculas y sin tildes
+DEPARTAMENTOS = ("Amazonas", "Áncash", "Apurímac", "Arequipa", "Ayacucho", "Cajamarca", "Callao", "Cusco", "Huancavelica",
+                 "Huánuco", "Ica", "Junín", "La Libertad", "Lambayeque", "Lima", "Loreto", "Madre de Dios", "Moquegua",
+                 "Pasco", "Piura", "Puno", "San Martín", "Tacna", "Tumbes", "Ucayali")
+
 TABLAS = {
-    "dim_mes": """SELECT DISTINCT (mes_origen || '-01')::DATE AS mes, mes_origen AS etiqueta,
+    "dim_mes": """SELECT (mes_origen || '-01')::DATE AS mes, mes_origen AS etiqueta,
             mes_origen = '{mes_corte}' AS esta_incompleto,
             ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'][month(mes)]
-            || CASE WHEN mes_origen = '{mes_corte}' THEN '*' ELSE '' END AS nombre FROM oro.fct_proceso ORDER BY 1""",
-    "dim_entidad": """SELECT row_number() OVER (ORDER BY id_entidad)::INTEGER AS id_entidad, nombre AS entidad,
-            coalesce(departamento, 'Sin dato') AS departamento FROM oro.dim_entidad""",
+            || CASE WHEN mes_origen = '{mes_corte}' THEN '*' ELSE '' END AS nombre,
+            min(fecha_publicacion) AS primer_dia, max(fecha_publicacion) AS ultimo_dia
+            FROM oro.fct_proceso GROUP BY mes_origen ORDER BY 1""",
+    "dim_entidad": """SELECT row_number() OVER (ORDER BY id_entidad)::INTEGER AS id_entidad, e.nombre AS entidad,
+            coalesce(d.nombre, e.departamento, 'Sin dato') AS departamento
+            FROM oro.dim_entidad e LEFT JOIN departamentos d ON strip_accents(upper(d.nombre)) = e.departamento""",
     "dim_procedimiento": """SELECT id_procedimiento, coalesce(procedimiento, 'Sin dato') AS procedimiento,
             CASE categoria WHEN 'goods' THEN 'Bienes' WHEN 'services' THEN 'Servicios' WHEN 'works' THEN 'Obras' END
             AS tipo_compra FROM oro.dim_procedimiento""",
@@ -104,6 +112,8 @@ def conectar():
     con.execute("USE radar")
     con.execute("CREATE TEMP TABLE grupos (codigo VARCHAR, grupo VARCHAR)")
     con.executemany("INSERT INTO grupos VALUES (?, ?)", list(GRUPOS.items()))
+    con.execute("CREATE TEMP TABLE departamentos (nombre VARCHAR)")
+    con.executemany("INSERT INTO departamentos VALUES (?)", [[d] for d in DEPARTAMENTOS])
     con.execute("CREATE TEMP TABLE controles (regla VARCHAR, clase VARCHAR, estado VARCHAR, malas BIGINT,"
                 " total BIGINT, original BIGINT)")
     con.executemany("INSERT INTO controles VALUES (?, ?, ?, ?, ?, ?)", [

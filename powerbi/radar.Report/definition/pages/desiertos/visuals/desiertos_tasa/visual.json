@@ -23,12 +23,12 @@
                       "Entity": "Medidas"
                     }
                   },
-                  "Property": "Tasa de desiertos"
+                  "Property": "Tasa en tarjeta"
                 }
               },
-              "queryRef": "Medidas.Tasa de desiertos",
-              "nativeQueryRef": "Tasa de desiertos",
-              "displayName": "Procesos cerrados con ítems desiertos"
+              "queryRef": "Medidas.Tasa en tarjeta",
+              "nativeQueryRef": "Tasa en tarjeta",
+              "displayName": "Tasa de desiertos"
             }
           ]
         }

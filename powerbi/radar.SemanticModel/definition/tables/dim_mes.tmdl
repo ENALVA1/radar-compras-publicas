@@ -24,11 +24,25 @@ table dim_mes
 		sortByColumn: mes
 		sourceColumn: nombre
 
+	column primer_dia
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		isHidden
+		summarizeBy: none
+		sourceColumn: primer_dia
+
+	column ultimo_dia
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		isHidden
+		summarizeBy: none
+		sourceColumn: ultimo_dia
+
 	partition dim_mes = m
 		mode: import
 		source =
 				let
 				    Origen = Parquet.Document(File.Contents(CarpetaDatos & "dim_mes.parquet")),
-				    Tipos = Table.TransformColumnTypes(Origen, {{"mes", type date}, {"etiqueta", type text}, {"esta_incompleto", type logical}, {"nombre", type text}})
+				    Tipos = Table.TransformColumnTypes(Origen, {{"mes", type date}, {"etiqueta", type text}, {"esta_incompleto", type logical}, {"nombre", type text}, {"primer_dia", type date}, {"ultimo_dia", type date}})
 				in
 				    Tipos
