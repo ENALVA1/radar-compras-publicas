@@ -134,7 +134,7 @@ def pedir_nota(cliente, juez, caso, mixta):
 
 def calificar(p, r, cliente, norma, modelo):
     f = r["final"]
-    citas = [(f"{c.get('norma')} {ag.solo_numero(c.get('articulo'))}", str(c.get("frase", "")))
+    citas = [(f"{c.get('norma')} {ag.numero(c.get('articulo'))}", str(c.get("frase", "")))
              for c in f.get("citas") or []]
     nota = {"id": p["id"], "tipo": p["tipo"], "no_se": bool(f.get("no_se")), "motivo": f.get("motivo"),
             "citas": len(citas),

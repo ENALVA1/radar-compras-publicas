@@ -208,3 +208,41 @@ def test_el_cliente_guarda_espera_y_se_detiene_sin_cuota(tmp_path):
     respuestas.append((429, 0, {"message": "Daily quota exceeded"}))
     with pytest.raises(m.SinCuota):
         c.pedir(m.MODELOS[0], [{"role": "user", "content": "otra"}])
+
+
+# --- Disposiciones y definiciones ---
+def registro(tipo, numero, titulo, texto, norma="Reglamento"):
+    return {"norma": norma, "tipo": tipo, "numero": numero, "nombre": "Nombre", "titulo": titulo, "texto": texto}
+
+
+FINALES, VIEJAS = "DISPOSICIONES COMPLEMENTARIAS FINALES", "Las reglas viejas siguen valiendo este mes"
+OTRAS = [*REGLAS, registro("disposicion", "Primera", FINALES, "Las fichas son de madera clara."),
+         registro("disposicion", "Segunda", FINALES, VIEJAS + "."),
+         registro("disposicion", "Primera", "DISPOSICIONES COMPLEMENTARIAS TRANSITORIAS", "Hay una pausa de tres días."),
+         registro("disposicion", "Única", "DISPOSICIÓN COMPLEMENTARIA DEROGATORIA", "Se borra la regla anterior.", "Ley"),
+         registro("definicion", "7", "ANEXO I", "Ficha: pieza de madera que se mueve por el tablero.")]
+
+
+def test_disposiciones_y_definiciones_tienen_su_codigo():
+    norma = ag.Norma(OTRAS, np.eye(7), lambda t: np.arange(7.0))
+    assert list(norma.textos) == ["Ley 1", "Ley 2", "Reglamento DCF1", "Reglamento DCF2", "Reglamento DCT1", "Ley DCD1",
+                                  "Reglamento DEF7"] == norma.claves
+    assert norma.nombres["Reglamento DCF2"] == "Reglamento, disposición complementaria final 2"
+    assert norma.buscar("ficha", cuantos=1)[0].startswith("Reglamento DEF7 (definición 7 del anexo)")
+    assert "DCF" not in norma.indice
+
+
+@pytest.mark.parametrize(("codigo", "frase", "pasa"), [
+    ("DEF7", "pieza de madera que se mueve por el tablero", True), ("def 7", "pieza de madera que se mueve", True),
+    ("DEF7", "pieza de plástico que se mueve por el tablero", False), ("7", "pieza de madera que se mueve", False),
+    ("DCF2", VIEJAS, True), ("DCF1", VIEJAS, False), ("DCF9", VIEJAS, False)])
+def test_la_frase_se_comprueba_igual_en_disposiciones_y_definiciones(codigo, frase, pasa):
+    norma = ag.Norma(OTRAS, np.eye(7), lambda t: np.ones(7))
+    pedido = {"respuesta": "Es así.", "citas": [{"norma": "Reglamento", "articulo": codigo, "frase": frase}]}
+    assert (ag.Agente(None, "falso", norma, None, "x").comprobar(pedido, "", [], []) == []) is pasa
+
+
+@pytest.mark.parametrize(("dicho", "queda"), [
+    ("84", "84"), (84, "84"), ("art. 84", "84"), ("DCF 2", "DCF2"), ("dct-4", "DCT4"), (None, "?")])
+def test_numero(dicho, queda):
+    assert ag.numero(dicho) == queda

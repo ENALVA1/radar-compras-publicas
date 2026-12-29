@@ -39,6 +39,7 @@ INSTRUCCIONES = """Eres un asistente que responde preguntas de personas comunes 
 Tienes dos fuentes:
 - La Ley 32069 (Ley General de Contrataciones Públicas) y su Reglamento, con buscar_norma y leer_articulo.
 - Las compras publicadas en 2026, con consultar_datos.
+Explicar qué significa un término de compras públicas sí está dentro del tema: busca su definición.
 
 Cómo trabajar:
 1. Decide si la pregunta es sobre la norma, sobre los datos o sobre las dos cosas. Si pide las dos, usa las dos fuentes.
@@ -82,17 +83,19 @@ def _herramienta(nombre, descripcion, propiedades):
 
 TEXTO = {"type": "string"}
 NORMA = {"type": "string", "enum": ["Ley", "Reglamento"]}
+CODIGO = "Solo el número, por ejemplo 84. Si es una disposición o una definición, su código, por ejemplo DCF2 o DEF30"
 RESPONDER = _herramienta("responder", "Entrega la respuesta final.", {
     "respuesta": {"type": "string", "description": "De 2 a 5 frases. Vacía si no_se es true."},
     "citas": {"type": "array", "items": {"type": "object", "required": ["norma", "articulo", "frase"], "properties": {
-        "norma": NORMA, "articulo": {"type": "string", "description": "Solo el número, por ejemplo 84"},
+        "norma": NORMA, "articulo": {"type": "string", "description": CODIGO},
         "frase": {"type": "string", "description": "Copiada exactamente del artículo"}}}},
     "no_se": {"type": "boolean"},
     "motivo": {"type": "string", "enum": ["ninguno", *MOTIVOS]}})
 HERRAMIENTAS = [
     _herramienta("buscar_norma", "Busca en la ley y el reglamento. Devuelve los 10 artículos más parecidos.",
                  {"consulta": {"type": "string", "description": "Lo que se busca, con términos legales"}}),
-    _herramienta("leer_articulo", "Devuelve un artículo completo.", {"norma": NORMA, "numero": TEXTO}),
+    _herramienta("leer_articulo", "Devuelve completo un artículo, una disposición o una definición.",
+                 {"norma": NORMA, "numero": TEXTO | {"description": CODIGO}}),
     _herramienta("consultar_datos", "Ejecuta un SELECT de DuckDB sobre procesos, items y adjudicaciones de 2026.",
                  {"sql": TEXTO}),
     RESPONDER,
@@ -103,14 +106,22 @@ class Norma:
     """Los articulos y su buscador. vector: funcion que convierte un texto en su vector."""
 
     def __init__(self, registros, matriz, vector):
-        self.claves, self.fragmentos = zip(*b.fragmentos(registros), strict=True)
-        self.matriz, self.vector, self.textos, self.indice = matriz, vector, {}, ""
+        self.matriz, self.vector, self.textos, self.nombres, self.indice = matriz, vector, {}, {}, ""
+        self.claves, self.fragmentos, vistas = [], [], {}
         for r in registros:
             if r["tipo"] == "articulo":
-                clave = f"{r['norma']} {r['numero']}"
+                clave, nombre = f"{r['norma']} {r['numero']}", f"{r['norma']}, artículo {r['numero']}"
+                titulo = f"{clave}. {r['nombre']}"
                 if r["norma"] == "Ley" and clave not in self.textos:
                     self.indice += f"{r['numero']} {r['nombre']}. "
-                self.textos[clave] = self.textos.get(clave, f"{clave}. {r['nombre']}") + "\n" + r["texto"]
+            else:
+                clave, nombre = codigo(r, vistas)
+                titulo = f"{clave} ({nombre.split(', ', 1)[1]}). {r['nombre']}"
+            self.nombres[clave] = nombre
+            self.textos[clave] = self.textos.get(clave, titulo) + "\n" + r["texto"]
+            for vieja, trozo in b.fragmentos([r]):  # el buscador las llama de otra forma; aqui se muestra el codigo
+                self.claves.append(clave)
+                self.fragmentos.append(trozo if vieja == clave else titulo + "\n" + trozo.split("\n", 1)[1])
 
     def buscar(self, *consultas, cuantos=ARTICULOS):
         """Junta los puestos de cada consulta. Los primeros articulos van completos; los demas, su mejor fragmento."""
@@ -187,7 +198,7 @@ class Agente:
         if nombre == "buscar_norma":
             return "\n\n".join(self.norma.buscar(pregunta, k.tapar(str(pedido.get("consulta") or pregunta))))
         if nombre == "leer_articulo":
-            clave = f"{pedido.get('norma')} {solo_numero(pedido.get('numero'))}"
+            clave = f"{pedido.get('norma')} {numero(pedido.get('numero'))}"
             texto = self.norma.textos.get(clave)
             if not texto:
                 return f"No existe el artículo {clave}."
@@ -214,7 +225,7 @@ class Agente:
         malos = [] if respuesta else ["La respuesta está vacía."]
         buenas = []
         for c in citas:
-            clave = f"{c.get('norma')} {solo_numero(c.get('articulo'))}"
+            clave = f"{c.get('norma')} {numero(c.get('articulo'))}"
             if clave not in self.norma.textos:
                 malos.append(f"No existe el artículo {clave}.")
             elif not (exacta := k.cita_exacta(str(c.get("frase", "")), self.norma.textos[clave])):
@@ -273,9 +284,20 @@ def argumentos(llamada):
     return a
 
 
-def solo_numero(x):
-    n = re.search(r"\d+", str(x or ""))
-    return n[0] if n else "?"
+def codigo(r, vistas):
+    """Una disposicion o definicion no tiene numero de articulo. ('Ley DCF4', 'Ley, disposición complementaria final 4')"""
+    if r["tipo"] == "definicion":
+        return f"{r['norma']} DEF{r['numero']}", f"{r['norma']}, definición {r['numero']} del anexo"
+    clase = r["titulo"].split()[-1].lower().removesuffix("es").removesuffix("s")  # finales y final son lo mismo
+    letra = clase[0].upper()  # Final, Transitoria, Modificatoria o Derogatoria
+    lugar = vistas[r["norma"], letra] = vistas.get((r["norma"], letra), 0) + 1  # vale el orden en que aparecen
+    return f"{r['norma']} DC{letra}{lugar}", f"{r['norma']}, disposición complementaria {clase} {lugar}"
+
+
+def numero(x):
+    """'art. 84' -> '84'; 'dcf 2' -> 'DCF2'."""
+    n = re.search(r"(DC[FTMD]|DEF)?\W*(\d+)", str(x or "").upper())
+    return f"{n[1] or ''}{n[2]}" if n else "?"
 
 
 def escribir(v):
@@ -304,7 +326,7 @@ def main():
     r = agente.preguntar(" ".join(sys.argv[1:]))["final"]
     print(r["respuesta"])
     for c in r["citas"]:
-        print(f'  {c["norma"]}, artículo {c["articulo"]}: "{c["frase"]}"')
+        print(f'  {agente.norma.nombres[f"{c['norma']} {numero(c['articulo'])}"]}: "{c["frase"]}"')
     for c in r["consultas"]:
         print(f"  Consulta: {c}")
     print(r.get("aviso", ""))

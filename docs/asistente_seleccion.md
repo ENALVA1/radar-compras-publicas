@@ -48,12 +48,13 @@ Segundos: mediana por pregunta, sin contar las esperas que impone la versión gr
 | 4 | 55 | 56 | 11,222 | Buscar excepciones, comprobar "días hábiles", quitar un ejemplo casi igual a la pregunta N18 |
 | 5 | no se midió | 56 y 57 | 11,337 | La consulta explica que `casos` es el total revisado |
 | 6 | no se midió | 58 y 55 | 11,749 | Asesoría legal mejor definida; negar algo exige una cita |
+| 7, fuera de plan | no se midió | 58 y 57 | 11,016 | Puede abrir y citar disposiciones y definiciones |
 
 Todas usan el mismo calificador, por eso no coinciden con los primeros números que se vieron (47 y 51). En la ronda 1,
 gpt-oss-20b sacó 41 y llama-4-maverick 44; en la 2, sacaron 53 y 52. La ronda 2 no se completó con qwen3-next.
-La 6 es la última: seguir ajustando con las mismas 60 preguntas es memorizarlas.
+El límite eran seis; la 7 corrige un defecto y se explica abajo. Seguir ajustando con las mismas 60 preguntas es memorizarlas.
 
-## Ronda 6, la última: regla escrita antes de correrla
+## Ronda 6: regla escrita antes de correrla
 
 Solo cambia dos cosas generales, halladas al leer los fallos:
 
@@ -90,9 +91,24 @@ textual; (2) una línea en las instrucciones: explicar un término de compras p�
 2. Responde bien al menos 8 de 10 preguntas nuevas: 5 de definiciones y 5 de disposiciones (`asistente/preguntas_ronda7.json`). Se leen a mano.
 3. La suma de dos corridas con las 60 no baja de 110. Una corrida de 55 ya se vio como variación normal.
 
+**Resultado: se cumple y se queda la ronda 7.**
+
+| Condición | Resultado |
+|---|---|
+| Pruebas automáticas | Pasan |
+| 10 preguntas nuevas, leídas a mano | 9 bien: 5 de 5 definiciones y 4 de 5 disposiciones |
+| Las 60, dos veces | 58 y 57, suma 115. Citas válidas: 62 de 62 y 60 de 60. Tokens: 11,016 y 11,349 |
+
+La que falla (S09) tenía la respuesta correcta, pero la comprobación estricta la bloqueó por una cifra sin cita. "¿Qué es la buena pro?" ya se
+responde, aunque la explicación la mezcla con el momento en que queda firme: el Reglamento solo define eso último.
+
+Leídas a mano, las 60 darían **55 y 53**, contra 56 y 52 de la ronda 6: es el mismo nivel. El juez dio por buenas N06 (dice a la vez 5 y 8 días
+para la licitación pública), N09 y N18 en la primera; y N09, N16 (dice que se corrige antes de la fecha de presentación), N18 y M02 en la
+segunda. N18 es el error más serio: sugiere apelar cuando la entidad no firma, y el artículo no dice eso.
+
 ## Cuánto aporta cada parte
 
-Medido con la ronda 6.
+Medido con la ronda 6. No se repitió con la 7; la prueba final vuelve a medir las cuatro versiones.
 
 | Versión | Correctas | Norma | Datos | Mixtas | Rechazos | Sin respuesta | Citas válidas | Segundos | Tokens |
 |---|---|---|---|---|---|---|---|---|---|
@@ -129,14 +145,17 @@ El juez solo ve la respuesta esperada, no el artículo. Por eso en la prueba fin
 
 ## Lo que sigue fallando
 
+Se juntan las dos corridas de las rondas 6 y 7. No se corrigen: ya no hay más rondas.
+
 | Pregunta | Causa |
 |---|---|
-| N09 | Modelo: omite la prioridad de las empresas con personas con discapacidad |
 | M03 | SQL: suma participantes en vez de contar compras |
-| N24 | Comprobación estricta: la respuesta era correcta, pero la cita no incluía todas las cifras y se acabaron los pasos |
-| N12 (segunda corrida) | Comprobación estricta: una cifra secundaria sin cita anuló una respuesta correcta |
-| N21 (segunda corrida) | Modelo: mezcla la inhabilitación definitiva con el retiro del registro |
-| N14, N18, N24 y M02 (según la lectura) | Modelo: ver la revisión a mano. Las citas eran reales; el error está en cómo las usa |
+| N09 | Modelo: omite la prioridad de las empresas con personas con discapacidad |
+| N18 | Modelo: mezcla el retraso en firmar con un recurso de apelación |
+| M02 | Modelo: a veces presenta el total de subastas como si fueran las desiertas |
+| N06, N14, N16, N21, N24, N28 | Modelo: en alguna corrida cambia u omite una condición. Las citas eran reales |
+| N10 | Modelo: en una corrida explicó el descuento por día y no dijo el máximo |
+| N11, N12, N20, N24 | Comprobación estricta: en alguna corrida bloqueó una respuesta por una cifra secundaria sin cita |
 
 ## Límites
 
