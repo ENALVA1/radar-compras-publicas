@@ -68,6 +68,23 @@ El asistente cumple si logra **todo** esto en la prueba final:
 4. En la norma, al menos 20 puntos más de acierto que el mismo modelo sin documentos, con el intervalo del 95 % por encima de cero.
 5. Cero datos personales y cero acusaciones.
 
+### Cómo se corre y quién califica la prueba final
+
+Escrito antes de congelar el asistente y de abrir la prueba.
+
+- **Cuenta la primera corrida de la versión completa.** La segunda solo mide cuánto varía. El modelo solo, la búsqueda simple y el
+  agente sin comprobaciones se corren para comparar. Todo eso es secundario y no reemplaza al resultado oficial.
+- **Datos y rechazos:** se califican con código. El valor correcto sale de consultas escritas por quien hizo la prueba, sobre la
+  base de la fase 1. Enteros exactos, porcentajes a 0.1 puntos, soles a 0.5 %, decimales a 0.05 y nombres completos, sin tildes ni
+  mayúsculas. Si la clave pide nombre y número, deben estar los dos.
+- **Norma y mixtas:** Enalva las califica a mano, sin ver la nota del modelo juez. Su nota es la oficial. La del juez se publica al
+  lado, con su porcentaje de acuerdo. En las mixtas, además, el código revisa la cifra.
+- **La diferencia con el modelo solo (criterio 4)** usa la misma clase de nota en los dos lados: la de Enalva si también califica las
+  respuestas del modelo solo; si no, la del juez en ambos.
+- **Intervalos del 95 %:** Wilson para las proporciones. Para la diferencia, se remuestrean las preguntas 10,000 veces.
+- **Candados:** `asistente/examen.py` se niega a correr si cambió algo congelado, si las huellas de las preguntas o de la clave no son
+  las anotadas en git, o si la prueba ya se abrió. Si se corta por la cuota gratuita, continúa desde lo guardado.
+
 Además se informan, sin exigir un mínimo, los segundos y los tokens por pregunta.
 
 ## Buscador
