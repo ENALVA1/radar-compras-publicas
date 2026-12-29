@@ -103,10 +103,12 @@ def sin(*variables):
 
 
 def psi():
-    """Cuanto cambio cada variable entre entrenamiento y validacion. Menos de 0.10 es poco; mas de 0.25, mucho."""
     with abrir() as con:
-        x, z = a.periodos(con)
+        return psi_de(*a.periodos(con))
 
+
+def psi_de(x, z):
+    """Cuanto cambio cada variable de un periodo a otro. Menos de 0.10 es poco; mas de 0.25, mucho."""
     def indice(p, q):
         p, q = np.maximum(p, 1e-4), np.maximum(q, 1e-4)
         return round(float(((q - p) * np.log(q / p)).sum()), 3)
@@ -114,7 +116,7 @@ def psi():
     for i, n in enumerate(a.CATEGORIAS):
         u, v = x["categorias"][:, i].astype(str), z["categorias"][:, i].astype(str)
         r[n] = [indice(*(np.array([(d == k).mean() for k in sorted(set(u) | set(v))]) for d in (u, v))), None, None]
-    for n in (n for g in a.NUMEROS.values() for n in g):
+    for n in (*(n for g in a.NUMEROS.values() for n in g), *(["riesgo"] if "riesgo" in x else [])):
         cortes = np.unique(np.nanquantile(x[n], np.arange(0.1, 1, 0.1)))  # diez grupos segun entrenamiento
         partes = [np.bincount(np.where(np.isnan(d), len(cortes) + 1, np.searchsorted(cortes, d)),
                               minlength=len(cortes) + 2) / len(d) for d in (x[n], z[n])]  # el vacio es otro grupo
