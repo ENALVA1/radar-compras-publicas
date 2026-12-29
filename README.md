@@ -55,8 +55,8 @@ con menos de 30 casos cerrados.
 
 ![Página 4: reglas que los datos incumplen y su conteo en el original](docs/tablero_4_calidad.png)
 
-El 28 de diciembre de 2026 se compararon 850 valores del tablero con DuckDB, sin filtros y con seis filtros distintos,
-y todos coincidieron. El archivo está en [`powerbi/`](powerbi) y las definiciones, en el [diseño](docs/diseno_tablero.md).
+El 28 de diciembre de 2026 se compararon 904 valores del tablero con DuckDB, sin filtros y con seis filtros distintos,
+y [todos coincidieron](docs/diseno_tablero.md#comparación-con-duckdb). El archivo está en [`powerbi/`](powerbi) y las definiciones, en el [diseño](docs/diseno_tablero.md).
 
 ## Cómo funciona
 
@@ -176,7 +176,9 @@ completo de un participante, un correo o un teléfono. Las descripciones de proc
 
 ## Limitaciones
 
-- **Los datos llegan al 4 de octubre de 2026.** Octubre está incompleto y faltan noviembre y diciembre.
+- **La copia de los datos es del 4 de octubre de 2026** y el último proceso que contiene se publicó el 2. Octubre está
+  incompleto y faltan noviembre y diciembre.
+- **El tablero solo se probó en una computadora con Windows.**
 - **Los meses recientes no se pueden comparar con los primeros**, porque muchos de sus procesos seguían abiertos. La tasa
   de desiertos usa solo procesos cerrados, pero eso no elimina todo el sesgo: los que terminan antes aparecen primero.
 - **El monto convocado está inflado.** Una convocatoria anulada o retrotraída puede volver a registrarse con otro código:

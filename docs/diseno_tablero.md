@@ -36,9 +36,9 @@ La definición es una decisión nuestra. Con otras dos, el resultado cambia poco
 
 | Definición | Procesos cerrados | Tasa de desiertos % |
 |---|---|---|
+| **La que usamos** | 47,332 | 16.1 |
 | Más amplia: solo cuentan como abiertos los convocados, suspendidos o sin estado | 48,694 | 15.7 |
 | Más estricta: también quedan abiertos los adjudicados sin consentir | 45,641 | 16.7 |
-| **La que usamos** | 47,332 | 16.1 |
 
 "Desierto" aquí significa que **al menos un ítem** del proceso quedó sin proveedor.
 
@@ -133,7 +133,7 @@ Nota visible: "Un consorcio recibe un código nuevo en cada participación. No s
 | Gráfico | Campos | Medida | Valor de control | Qué se aprende |
 |---|---|---|---|---|
 | Tarjetas | | `Tasa de desiertos`, `Procesos cerrados` | 16.1 %; 47,332 | La cifra principal, sobre cerrados |
-| Dos líneas por mes | `dim_mes[etiqueta]` | `Tasa simple`, `Tasa de desiertos` | 2026-09: 5.3 % y 15.1 % | Por qué la tasa simple engaña al final |
+| Dos líneas por mes | `dim_mes[etiqueta]` | `Tasa simple`, `Tasa de desiertos` | 2026-09: 5.3 % y 15.1 % | Por qué la tasa sobre todos los procesos cae al final |
 | Barras: tasa por grupo | `resumen_grupo[grupo]` | `Tasa por item`, `Items cerrados` | total 15.8 %; ver tabla | Qué cuesta más comprar |
 | Barras: tasa por departamento | `departamento` | `Tasa de desiertos`, `Procesos cerrados` | ver tabla | Diferencias regionales, sin explicar su causa |
 | Barras: tasa por tipo de compra | `tipo_compra` | `Tasa de desiertos` | ver tabla | Los bienes quedan desiertos más que las obras |
@@ -228,6 +228,31 @@ que hay pocos proveedores; estos datos no lo distinguen".
 | Ningún contrato se firma antes de la convocatoria | 1,267 | 3.9 |
 | Ningún ítem figura en más de una adjudicación | 950 | 2.2 |
 | La suma de los ítems equivale al monto del proceso (±1) | 652 | 1.1 |
+
+## Comparación con DuckDB
+
+El 28 de diciembre de 2026 se abrió el tablero en Power BI Desktop, en una computadora con Windows. Cada medida de las
+tarjetas y gráficos se consultó en su modelo y se comparó con el mismo cálculo en SQL sobre DuckDB. Valores comparados:
+
+| Filtro | Página 1 | Página 2 | Página 3 | Total |
+|---|---|---|---|---|
+| Sin filtros | 70 | 38 | 63 | 171 |
+| Tipo de compra: Bienes | 66 | 22 | 61 | 149 |
+| Tipo de compra: Servicios | 66 | 22 | 61 | 149 |
+| Tipo de compra: Obras | 66 | 14 | 46 | 126 |
+| Mes: septiembre | 61 | 30 | 35 | 126 |
+| Mes: octubre | 59 | 20 | 5 | 84 |
+| Departamento: Lima | 22 | 38 | 39 | 99 |
+| **Total** | 410 | 184 | 310 | **904** |
+
+**La diferencia relativa máxima fue menor que 0.00000000000001 (10⁻¹⁴)**, propia del redondeo de los decimales. En la página
+4 también coincidieron las 57 reglas, con su conteo en el original y en estas tablas, y las cuatro tarjetas.
+
+- Son valores calculados, no leídos de la pantalla. Se cuentan los de cada gráfico aunque se repitan entre filtros.
+- El filtro de departamento solo está en la página 1. En las otras dos se aplicó por programa, y no afecta a las
+  adjudicaciones ni a los grupos de ítems.
+- El programa de comparación no está en el repositorio, porque depende del motor interno de Power BI Desktop. Los valores de
+  control de este documento permiten revisar las cifras principales a mano.
 
 ## Reglas de presentación
 

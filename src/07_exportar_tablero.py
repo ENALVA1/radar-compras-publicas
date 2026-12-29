@@ -268,7 +268,7 @@ Nota visible: "Un consorcio recibe un código nuevo en cada participación. No s
 | Gráfico | Campos | Medida | Valor de control | Qué se aprende |
 |---|---|---|---|---|
 | Tarjetas | | `Tasa de desiertos`, `Procesos cerrados` | {tasa:.1f} %; {cerrados:,} | La cifra principal, sobre cerrados |
-| Dos líneas por mes | `dim_mes[etiqueta]` | `Tasa simple`, `Tasa de desiertos` | {por_mes[8][0]}: {por_mes[8][2]:.1f} % y {por_mes[8][4]:.1f} % | Por qué la tasa simple engaña al final |
+| Dos líneas por mes | `dim_mes[etiqueta]` | `Tasa simple`, `Tasa de desiertos` | {por_mes[8][0]}: {por_mes[8][2]:.1f} % y {por_mes[8][4]:.1f} % | Por qué la tasa sobre todos los procesos cae al final |
 | Barras: tasa por grupo | `resumen_grupo[grupo]` | `Tasa por item`, `Items cerrados` | total {items:.1f} %; ver tabla | Qué cuesta más comprar |
 | Barras: tasa por departamento | `departamento` | `Tasa de desiertos`, `Procesos cerrados` | ver tabla | Diferencias regionales, sin explicar su causa |
 | Barras: tasa por tipo de compra | `tipo_compra` | `Tasa de desiertos` | ver tabla | Los bienes quedan desiertos más que las obras |
@@ -299,6 +299,31 @@ que hay pocos proveedores; estos datos no lo distinguen".
 | Texto fijo | | | corte {corte.day}/{corte.month}/{corte.year} | Fecha, fuente, licencia y límites |
 
 {tabla(["Advertencia (5 mayores)", "Filas", "%"], avisos)}
+
+## Comparación con DuckDB
+
+El 28 de diciembre de 2026 se abrió el tablero en Power BI Desktop, en una computadora con Windows. Cada medida de las
+tarjetas y gráficos se consultó en su modelo y se comparó con el mismo cálculo en SQL sobre DuckDB. Valores comparados:
+
+| Filtro | Página 1 | Página 2 | Página 3 | Total |
+|---|---|---|---|---|
+| Sin filtros | 70 | 38 | 63 | 171 |
+| Tipo de compra: Bienes | 66 | 22 | 61 | 149 |
+| Tipo de compra: Servicios | 66 | 22 | 61 | 149 |
+| Tipo de compra: Obras | 66 | 14 | 46 | 126 |
+| Mes: septiembre | 61 | 30 | 35 | 126 |
+| Mes: octubre | 59 | 20 | 5 | 84 |
+| Departamento: Lima | 22 | 38 | 39 | 99 |
+| **Total** | 410 | 184 | 310 | **904** |
+
+**La diferencia relativa máxima fue menor que 0.00000000000001 (10⁻¹⁴)**, propia del redondeo de los decimales. En la página
+4 también coincidieron las 57 reglas, con su conteo en el original y en estas tablas, y las cuatro tarjetas.
+
+- Son valores calculados, no leídos de la pantalla. Se cuentan los de cada gráfico aunque se repitan entre filtros.
+- El filtro de departamento solo está en la página 1. En las otras dos se aplicó por programa, y no afecta a las
+  adjudicaciones ni a los grupos de ítems.
+- El programa de comparación no está en el repositorio, porque depende del motor interno de Power BI Desktop. Los valores de
+  control de este documento permiten revisar las cifras principales a mano.
 
 ## Reglas de presentación
 

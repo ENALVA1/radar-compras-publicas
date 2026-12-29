@@ -93,6 +93,8 @@ def main():
 
     corte = c.fecha_recoleccion()
     fecha = f"{corte.day} de {MESES[corte.month - 1]} de {corte.year}"
+    ultimo = con.execute("SELECT max(fecha_publicacion) FROM oro.fct_proceso").fetchone()[0]
+    ultimo = f"{ultimo.day} de {MESES[ultimo.month - 1]}"
     faltan = [MESES[m - 1] for m in range(1, 13) if f"{c.ANIO}-{m:02}" not in {r[0] for r in meses}]
     abiertos = con.execute("""SELECT mes_origen, 100.0 * count(*) FILTER (ocid IN
         (SELECT ocid FROM plata.items WHERE estado_ocds = 'active')) / count(*) FROM plata.procesos
@@ -194,7 +196,8 @@ El archivo "2026" agrupa por fecha de actualización, no de convocatoria: trae {
 
 {tabla(cabecera_mes, meses)}
 
-- **{MESES[corte.month - 1].capitalize()} está incompleto**: los datos llegan al {fecha}.
+- **{MESES[corte.month - 1].capitalize()} está incompleto**: la copia de los datos es del {fecha}
+  y el último proceso que contiene se publicó el {ultimo}.
   Meses sin datos: {", ".join(faltan) or "ninguno"}.
 - **Los últimos meses no son comparables con los primeros**: en {mes_fin}, el {ab_fin:.0f} % de los procesos
   tenía ítems abiertos, frente al {ab_ini:.0f} % en {mes_ini}.
@@ -239,7 +242,7 @@ Con estos datos **no se sabe cuántas veces gana un mismo consorcio ni qué empr
 La conclusión "más de la mitad del dinero" se mantiene en todos los recuentos generales, pero **se debe a las obras**. Fuera
 de las obras, los consorcios reciben una parte mucho menor. Ninguna adjudicación tiene más de un proveedor, así que nada se
 cuenta dos veces por ese motivo. Todo está en soles; quedan fuera {sin_cambio} montos sin tipo de
-cambio publicado. Es una descripción de lo publicado hasta el {fecha},
+cambio publicado. Es una descripción de la copia del {fecha},
 no una prueba de que asociarse aumente la probabilidad de ganar.
 
 ## Todos los controles

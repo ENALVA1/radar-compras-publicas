@@ -63,7 +63,8 @@ El archivo "2026" agrupa por fecha de actualización, no de convocatoria: trae 1
 | 2026-10 | 516 | 516 | 516 | 553 | 16 | 3 | 3 | 408 |
 | **Total** | 57,256 | 57,256 | 57,256 | 65,455 | 41,923 | 32,436 | 7,723 | 6,618 |
 
-- **Octubre está incompleto**: los datos llegan al 4 de octubre de 2026.
+- **Octubre está incompleto**: la copia de los datos es del 4 de octubre de 2026
+  y el último proceso que contiene se publicó el 2 de octubre.
   Meses sin datos: noviembre, diciembre.
 - **Los últimos meses no son comparables con los primeros**: en 2026-09, el 68 % de los procesos
   tenía ítems abiertos, frente al 4 % en 2026-01.
@@ -123,7 +124,7 @@ Con estos datos **no se sabe cuántas veces gana un mismo consorcio ni qué empr
 La conclusión "más de la mitad del dinero" se mantiene en todos los recuentos generales, pero **se debe a las obras**. Fuera
 de las obras, los consorcios reciben una parte mucho menor. Ninguna adjudicación tiene más de un proveedor, así que nada se
 cuenta dos veces por ese motivo. Todo está en soles; quedan fuera 43 montos sin tipo de
-cambio publicado. Es una descripción de lo publicado hasta el 4 de octubre de 2026,
+cambio publicado. Es una descripción de la copia del 4 de octubre de 2026,
 no una prueba de que asociarse aumente la probabilidad de ganar.
 
 ## Todos los controles

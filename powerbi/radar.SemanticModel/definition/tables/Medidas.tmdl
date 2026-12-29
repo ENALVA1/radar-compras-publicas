@@ -156,7 +156,7 @@ table Medidas
 			SWITCH ( TRUE (),
 			    ISBLANK ( [Tasa de desiertos] ), "Muy pocos procesos cerrados (" & FORMAT ( [Procesos cerrados] + 0, "#,0", "es-PE" ) & ") para mostrar una tasa",
 			    ISFILTERED ( dim_mes[nombre] ), "Desiertos: " & FORMAT ( 100 * [Tasa de desiertos], "0.0", "es-PE" ) & " %" & " de los procesos cerrados y " & FORMAT ( 100 * [Tasa simple], "0.0", "es-PE" ) & " %" & " de todos",
-			    "Desiertos: " & FORMAT ( 100 * [Tasa de desiertos], "0.0", "es-PE" ) & " %" & " de los procesos cerrados. La tasa simple (" & FORMAT ( 100 * [Tasa simple], "0.0", "es-PE" ) & " %" & ") baja al final sin que nada mejore" )
+			    "Desiertos: " & FORMAT ( 100 * [Tasa de desiertos], "0.0", "es-PE" ) & " %" & " de los cerrados. Sobre todos (" & FORMAT ( 100 * [Tasa simple], "0.0", "es-PE" ) & " %" & "), la tasa cae al final porque muchos siguen abiertos" )
 		displayFolder: 5 Textos
 
 	/// La tasa como texto: evita que la tarjeta diga (En blanco).

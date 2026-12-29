@@ -47,7 +47,7 @@
               },
               "queryRef": "Medidas.Tasa simple",
               "nativeQueryRef": "Tasa simple",
-              "displayName": "Tasa simple"
+              "displayName": "Todos los procesos"
             },
             {
               "field": {
