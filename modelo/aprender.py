@@ -14,10 +14,11 @@ from sklearn.preprocessing import OneHotEncoder, StandardScaler
 SEMILLA = 7
 SUAVE = 20  # casos "prestados" de la tasa general
 
+# "tiene_proyecto" estuvo en la primera corrida. Se quito: hay dudas de si cambia despues, y sin el valida igual.
 # LISTA PERMITIDA. La consulta solo ve estas columnas: nombrar otra (estado, participantes propios...) da error.
 PERMITIDAS = {
     "aviso": ("categoria", "procedimiento", "rubro", "departamento", "tipo_entidad", "numero", "n_items",
-              "tiene_proyecto", "dias_consulta"),
+              "dias_consulta"),
     "historial": ("entidad_n", "entidad_desiertas", "rubro_n", "rubro_desiertas", "clase_n", "clase_desiertas",
                   "provincia_n", "provincia_desiertas", "rubro_ganadores", "rubro_participantes", "rubro_recientes",
                   "anterior_dias", "anterior_participantes", "tasa_general"),
@@ -31,7 +32,7 @@ def suave(grupo):
 CATEGORIAS = ("categoria", "procedimiento", "rubro", "departamento", "tipo_entidad")
 # Los conteos van en logaritmo: pasar de 1 a 10 casos importa mas que pasar de 101 a 110
 NUMEROS = {
-    "aviso": {"numero": "least(numero, 4)", "items": "ln(n_items)", "proyecto": "tiene_proyecto::INT",
+    "aviso": {"numero": "least(numero, 4)", "items": "ln(n_items)",
               "consulta": "greatest(0, least(dias_consulta, 60))"},
     "historial": {**{f"tasa_{g}": suave(g) for g in ("entidad", "rubro", "clase", "provincia")},
                   **{f"casos_{g}": f"ln(1 + {g}_n)" for g in ("entidad", "rubro", "clase", "provincia")},

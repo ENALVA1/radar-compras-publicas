@@ -239,7 +239,7 @@ campo en {k["n"][0]:,} registros abiertos publicados desde el 20 de septiembre y
 | Documentos, adjudicaciones, contratos, estado | | **Fuera.** Ocurren después |
 | Plazo de consultas | {par("consulta")} | Entra con reserva |
 | Grupo de catálogo (rubro) | {par("rubro")} | Entra; "sin código" es una categoría más |
-| Proyecto de inversión asociado | {par("proyecto")} | Entra con reserva |
+| Proyecto de inversión asociado | {par("proyecto")} | Se probó y se quitó |
 | Departamento | {par("departamento")} | Entra |
 | Tipo de compra, procedimiento, número de convocatoria, ítems, tipo de entidad | Definidos al convocar | Entran |
 
@@ -265,7 +265,8 @@ desierta, se miraron compras convocadas dos veces, cuya primera convocatoria ya 
        [(n, *f) for n, f in zip(("Todas", "Subasta inversa"), k["misma_compra"], strict=True)])}
 
 La misma compra trae casi el mismo dato antes y después, así que la diferencia es en su mayor parte real: las compras para
-proyectos quedan desiertas menos veces. El proyecto entra, y se medirá cuánto cambia el modelo sin él.
+proyectos quedan desiertas menos veces. Entró en la primera corrida para medir su aporte; sin él el modelo validó igual, así
+que se quitó.
 
 **Límite:** estas comparaciones muestran si un campo se llena o se borra después, no si su valor se corrige. Eso se verá en el
 examen final, con dos copias de distintas fechas.
@@ -274,8 +275,8 @@ examen final, con dos copias de distintas fechas.
 
 Entran en tres grupos, uno a uno, para ver cuánto aporta cada uno:
 
-- **A. Lo que dice el aviso:** tipo de compra, procedimiento, número de convocatoria, ítems, rubro, departamento, tipo de entidad,
-  proyecto y plazo de consultas.
+- **A. Lo que dice el aviso:** tipo de compra, procedimiento, número de convocatoria, ítems, rubro, departamento, tipo de entidad
+  y plazo de consultas.
 - **B. Historiales de los 180 días previos:** tasa de desiertas de la entidad, del rubro en el departamento, de la clase de bien o
   servicio en el país (8 dígitos del catálogo) y de la provincia; ganadores distintos y participantes promedio del rubro en
   el departamento. Además, cuántas convocatorias parecidas se publicaron en los 14 días previos y, si es la segunda o

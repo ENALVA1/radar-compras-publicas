@@ -141,7 +141,6 @@ def main():
     with ProcessPoolExecutor(3) as ex:
         tareas = {"detalle": ex.submit(detalle), "futuro": ex.submit(futuro), "barajar": ex.submit(barajar),
                   "peor_caso_todo": ex.submit(peor_caso, False), "peor_caso_historiales": ex.submit(peor_caso, True),
-                  "sin_proyecto": ex.submit(sin, "proyecto"),
                   "sin_participantes_de_la_anterior": ex.submit(sin, "anterior_participantes")}
         r = {n: t.result() for n, t in tareas.items()}
     (CARPETA / "comprobaciones.json").write_text(json.dumps(r, ensure_ascii=False, indent=1), encoding="utf-8")

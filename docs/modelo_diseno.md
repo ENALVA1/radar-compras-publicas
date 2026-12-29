@@ -63,7 +63,7 @@ campo en 2,212 registros abiertos publicados desde el 20 de septiembre y en 65,8
 | Documentos, adjudicaciones, contratos, estado | | **Fuera.** Ocurren después |
 | Plazo de consultas | 84 % / 76 % | Entra con reserva |
 | Grupo de catálogo (rubro) | 82 % / 80 % | Entra; "sin código" es una categoría más |
-| Proyecto de inversión asociado | 48 % / 44 % | Entra con reserva |
+| Proyecto de inversión asociado | 48 % / 44 % | Se probó y se quitó |
 | Departamento | 100 % / 100 % | Entra |
 | Tipo de compra, procedimiento, número de convocatoria, ítems, tipo de entidad | Definidos al convocar | Entran |
 
@@ -108,7 +108,8 @@ desierta, se miraron compras convocadas dos veces, cuya primera convocatoria ya 
 | Subasta inversa | 525 | 36.4 | 40.0 | 64.8 | 64.8 |
 
 La misma compra trae casi el mismo dato antes y después, así que la diferencia es en su mayor parte real: las compras para
-proyectos quedan desiertas menos veces. El proyecto entra, y se medirá cuánto cambia el modelo sin él.
+proyectos quedan desiertas menos veces. Entró en la primera corrida para medir su aporte; sin él el modelo validó igual, así
+que se quitó.
 
 **Límite:** estas comparaciones muestran si un campo se llena o se borra después, no si su valor se corrige. Eso se verá en el
 examen final, con dos copias de distintas fechas.
@@ -117,8 +118,8 @@ examen final, con dos copias de distintas fechas.
 
 Entran en tres grupos, uno a uno, para ver cuánto aporta cada uno:
 
-- **A. Lo que dice el aviso:** tipo de compra, procedimiento, número de convocatoria, ítems, rubro, departamento, tipo de entidad,
-  proyecto y plazo de consultas.
+- **A. Lo que dice el aviso:** tipo de compra, procedimiento, número de convocatoria, ítems, rubro, departamento, tipo de entidad
+  y plazo de consultas.
 - **B. Historiales de los 180 días previos:** tasa de desiertas de la entidad, del rubro en el departamento, de la clase de bien o
   servicio en el país (8 dígitos del catálogo) y de la provincia; ganadores distintos y participantes promedio del rubro en
   el departamento. Además, cuántas convocatorias parecidas se publicaron en los 14 días previos y, si es la segunda o

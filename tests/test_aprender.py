@@ -11,7 +11,7 @@ import aprender  # isort: skip
 import metricas as m  # isort: skip
 
 PROHIBIDAS = {"id", "id_entidad", "nomenclatura", "compra", "estado", "dia_conocido", "dia_version", "usa_version",
-              "n_registros", "n_participantes", "ocid_resultado", "dia", "monto", "presupuesto"}
+              "n_registros", "n_participantes", "ocid_resultado", "dia", "monto", "presupuesto", "tiene_proyecto"}
 
 
 def compras_variadas(cambio=""):
@@ -34,7 +34,7 @@ def test_solo_entran_las_variables_permitidas():
     assert not permitidas & PROHIBIDAS
     # Si alguien agrega una variable, esta lista tambien debe cambiar, a proposito
     assert permitidas == {
-        "categoria", "procedimiento", "rubro", "departamento", "tipo_entidad", "numero", "n_items", "tiene_proyecto",
+        "categoria", "procedimiento", "rubro", "departamento", "tipo_entidad", "numero", "n_items",
         "dias_consulta", "entidad_n", "entidad_desiertas", "rubro_n", "rubro_desiertas", "clase_n", "clase_desiertas",
         "provincia_n", "provincia_desiertas", "rubro_ganadores", "rubro_participantes", "rubro_recientes", "anterior_dias",
         "anterior_participantes", "tasa_general"}
