@@ -21,7 +21,18 @@ import aprender as a
 import duckdb
 import metricas as m
 import numpy as np
-from reglas import ENTRENA, MEJOR_AREA, MEJOR_PRECISION, PRUEBA, VALIDA, aprende, entre, todas
+from reglas import (
+    ENTRENA,
+    MEJOR_AREA,
+    MEJOR_PRECISION,
+    PRUEBA,
+    UN_ITEM_AREA,
+    UN_ITEM_PRECISION,
+    VALIDA,
+    aprende,
+    entre,
+    todas,
+)
 
 import config as c
 
@@ -68,17 +79,17 @@ def huella(predicha):
                           ("duckdb", "lightgbm", "numpy", "scikit-learn", "scipy")}}
 
 
-def comparar(modelo, reglas, entidades):
-    """Modelo frente a la mejor regla de cada metrica, con intervalos por entidad."""
+def comparar(modelo, reglas, entidades, de_precision=MEJOR_PRECISION, de_area=MEJOR_AREA):
+    """Modelo frente a la mejor regla de cada metrica, fijada en validacion, con intervalos por entidad."""
     def con_intervalo(f, filas, contra=None):
         valor = f(filas) - (f(contra) if contra is not None else 0)
         return [round(float(v), 4) for v in (valor, *m.intervalo(filas, entidades, f, contra=contra, veces=VECES))]
     r = {"convocatorias": len(modelo), "entidades": len(set(entidades)), "tasa": round(float(modelo[:, 1].mean()), 4)}
-    for n, filas in (("modelo", modelo), ("regla_precision", reglas[MEJOR_PRECISION]), ("regla_pr_auc", reglas[MEJOR_AREA])):
+    for n, filas in (("modelo", modelo), ("regla_precision", reglas[de_precision]), ("regla_pr_auc", reglas[de_area])):
         r[n] = {k: con_intervalo(f, filas) for k, f in (("precision", m.precision_arriba), ("pr_auc", m.pr_auc),
                                                         ("gini", m.gini), ("calibracion", m.calibracion))}
-    r["dif_precision"] = con_intervalo(m.precision_arriba, modelo, reglas[MEJOR_PRECISION])
-    r["dif_pr_auc"] = con_intervalo(m.pr_auc, modelo, reglas[MEJOR_AREA])
+    r["dif_precision"] = con_intervalo(m.precision_arriba, modelo, reglas[de_precision])
+    r["dif_pr_auc"] = con_intervalo(m.pr_auc, modelo, reglas[de_area])
     r["mejor_regla_aqui"] = {"precision": round(max(map(m.precision_arriba, reglas.values())), 4),
                              "pr_auc": round(max(map(m.pr_auc, reglas.values())), 4)}
     return r
@@ -111,11 +122,11 @@ def evaluar(con, riesgo, entrena, evalua):
               for n, filas in todas(con, entrena, evalua, "estado <> 'anulada'").items()}
     abierta, larga = estado == "abierta", np.isin(procedimiento, LARGAS)
 
-    def parte(cuales):
-        return comparar(modelo[cuales], {n: f[cuales] for n, f in reglas.items()}, entidad[cuales])
+    def parte(cuales, *mejores):
+        return comparar(modelo[cuales], {n: f[cuales] for n, f in reglas.items()}, entidad[cuales], *mejores)
     r = {"total": parte(~abierta), "cortas": parte(~abierta & ~larga), "largas": parte(~abierta & larga),
          # Con varios items basta que uno falle para contar como desierta: se informa aparte lo de un solo item
-         "un_item": parte(~abierta & (items == 1))}
+         "un_item": parte(~abierta & (items == 1), UN_ITEM_PRECISION, UN_ITEM_AREA)}
     r["meses"] = {k: {"modelo": round(m.precision_arriba(modelo[(mes == k) & ~abierta]), 4),
                       "regla": round(m.precision_arriba(reglas[MEJOR_PRECISION][(mes == k) & ~abierta]), 4)}
                   for k in sorted(set(mes))}

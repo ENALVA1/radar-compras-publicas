@@ -15,7 +15,7 @@ import aprender as a
 import duckdb
 import metricas as m
 import numpy as np
-from reglas import ENTRENA, MEJOR_AREA, MEJOR_PRECISION, VALIDA, aprende, entre, todas
+from reglas import ENTRENA, UN_ITEM_AREA, UN_ITEM_PRECISION, VALIDA, aprende, entre, todas
 
 import config as c
 
@@ -164,7 +164,7 @@ def por_items():
     entidad = [e for e, u in zip(valida["entidad"], uno, strict=True) if u]
     r = {"varios_items": int((~uno).sum()), "varios_arriba": round(100 * float((~uno)[arriba].mean()), 1),
          "parcial": round(parcial, 1), "tasas": [round(100 * float(valida["y"][x].mean()), 1) for x in (uno, ~uno)]}
-    for n, metrica, regla in (("precision", m.precision_arriba, MEJOR_PRECISION), ("pr_auc", m.pr_auc, MEJOR_AREA)):
+    for n, metrica, regla in (("precision", m.precision_arriba, UN_ITEM_PRECISION), ("pr_auc", m.pr_auc, UN_ITEM_AREA)):
         r[n] = [round(float(x), 4) for x in (metrica(f[uno]), metrica(reglas[regla][uno]),
                                              *m.intervalo(f[uno], entidad, metrica, contra=reglas[regla][uno]))]
     return r

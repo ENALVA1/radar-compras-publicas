@@ -209,7 +209,12 @@ cohorte `b086621276008221d9891dba3526fb97` `845bfd3b1e804b945b060c31a6d6a9b0`; a
 ## 8. La regla simple que hay que superar
 
 Cada regla asigna a una convocatoria la tasa que tuvo su grupo en entrenamiento, o en los 180 días previos si usa historial.
-Si un grupo de tres claves tiene menos de 30 casos, se usa la regla de rubro y primera o posterior.
+Los ítems van en tres tramos: 1, de 2 a 4, y 5 o más. Si un grupo de tres claves tiene menos de 30 casos, se usa una tabla más
+general: la de ítems en las reglas que los miran, y la de rubro en las otras.
+
+**Las tres reglas con ítems se agregaron después**, al descubrir en validación que ese dato pesa mucho y se conoce el día de la
+publicación. Compararse con reglas que lo ignoran favorecía al modelo. Se hizo antes de abrir la prueba y solo hace más difícil aprobar.
+
 Resultados en validación (11,915 convocatorias de 1,849 entidades; 19.8 % desiertas):
 
 | Regla | Desiertas en el 10 % de mayor riesgo % | PR-AUC | Gini | Observadas / esperadas |
@@ -220,25 +225,28 @@ Resultados en validación (11,915 convocatorias de 1,849 entidades; 19.8 % desie
 | Rubro y primera o posterior | 32.0 | 0.263 | 0.21 | 0.99 |
 | Rubro, tipo de entidad y primera o posterior | 31.2 | 0.269 | 0.22 | 1.00 |
 | Rubro, procedimiento y primera o posterior | 32.4 | 0.264 | 0.20 | 0.99 |
+| Ítems y primera o posterior | 35.8 | 0.262 | 0.14 | 0.96 |
+| Rubro, ítems y primera o posterior | 35.8 | 0.300 | 0.23 | 0.99 |
+| Procedimiento, ítems y primera o posterior | 36.7 | 0.272 | 0.12 | 0.96 |
 | Tasa previa de la entidad | 28.1 | 0.237 | 0.14 | 0.88 |
 | Tasa previa del rubro en la zona | 27.7 | 0.244 | 0.15 | 0.97 |
 
-**El modelo debe superar a la mejor regla de cada métrica.** En PR-AUC es la de **rubro, tipo de entidad y primera o posterior**. En
-precisión es la de **procedimiento y primera o posterior**, con 34.2 % (31.2 a 37.0). La primera, con intervalos del
+**El modelo debe superar a la mejor regla de cada métrica.** En PR-AUC es la de **rubro, ítems y primera o posterior**. En
+precisión es la de **procedimiento, ítems y primera o posterior**, con 36.7 % (33.1 a 40.0). La primera, con intervalos del
 95 % por entidad, obtiene:
 
-- **Precisión en el 10 % de mayor riesgo:** 31.2 % (28.1 a 34.2). Al azar sería 19.8 %.
-- **PR-AUC:** 0.269 (0.249 a 0.289). Al azar sería 0.198.
-- **Gini:** 0.22 (0.19 a 0.25). Cero es ordenar al azar y uno, ordenar perfecto.
-- **Calibración:** hubo 1.00 desiertas por cada una esperada. Por grupos, de menor a mayor riesgo:
+- **Precisión en el 10 % de mayor riesgo:** 35.8 % (32.7 a 38.9). Al azar sería 19.8 %.
+- **PR-AUC:** 0.300 (0.282 a 0.318). Al azar sería 0.198.
+- **Gini:** 0.23 (0.20 a 0.27). Cero es ordenar al azar y uno, ordenar perfecto.
+- **Calibración:** hubo 0.99 desiertas por cada una esperada. Por grupos, de menor a mayor riesgo:
 
 | Grupo | Convocatorias | Tasa esperada % | Tasa observada % |
 |---|---|---|---|
-| 1 | 2,383 | 11.9 | 11.7 |
-| 2 | 2,383 | 16.4 | 14.4 |
-| 3 | 2,383 | 18.3 | 20.5 |
-| 4 | 2,383 | 21.4 | 24.0 |
-| 5 | 2,383 | 31.5 | 28.5 |
+| 1 | 2,383 | 13.8 | 14.6 |
+| 2 | 2,383 | 15.7 | 12.2 |
+| 3 | 2,383 | 18.0 | 19.9 |
+| 4 | 2,383 | 20.6 | 21.1 |
+| 5 | 2,383 | 32.0 | 31.1 |
 
 **Lectura honesta:** la regla ordena mejor que el azar, pero por poco. El modelo puede terminar siendo solo modesto.
 
@@ -246,11 +254,11 @@ precisión es la de **procedimiento y primera o posterior**, con 34.2 % (31.2 a 
 
 Se usará un modelo solo si en la prueba cumple **las cuatro condiciones** frente a las reglas, aprendidas con los mismos datos:
 
-1. **Precisión en el 10 % de mayor riesgo:** al menos 5 puntos más que la regla de procedimiento y primera o posterior, y el intervalo del
+1. **Precisión en el 10 % de mayor riesgo:** al menos 5 puntos más que la regla de procedimiento, ítems y primera o posterior, y el intervalo del
    95 % de la diferencia queda sobre cero.
-2. **PR-AUC:** mejor que la regla de rubro, tipo de entidad y primera o posterior; el intervalo del 95 % de la diferencia queda sobre cero.
+2. **PR-AUC:** mejor que la regla de rubro, ítems y primera o posterior; el intervalo del 95 % de la diferencia queda sobre cero.
 3. **Calibración:** entre 0.90 y 1.10 desiertas observadas por cada una esperada.
-4. **Estabilidad:** supera a la regla de procedimiento en precisión tanto en mayo como en junio.
+4. **Estabilidad:** supera a la misma regla de la condición 1 en precisión tanto en mayo como en junio.
 
 **Compras largas** (escrito después de la validación y antes de abrir la prueba). Se informan aparte de las cortas. Si en la prueba su
 calibración queda fuera de 0.80 a 1.20, o el modelo no supera ahí a la mejor regla en PR-AUC, la ficha dirá que no se use en ellas.
@@ -258,8 +266,9 @@ calibración queda fuera de 0.80 a 1.20, o el modelo no supera ahí a la mejor r
 **Las que sigan abiertas** no entran en el resultado principal. Se darán también los dos extremos, como si todas terminaran desiertas y
 como si ninguna, para mostrar cuánto podría moverse.
 
-**Varios ítems.** Basta que uno falle para contar como desierta, y las reglas no miran ese número. El resultado de las compras de un solo
-ítem se publicará junto al principal, porque es la comparación más justa.
+**Varios ítems.** Basta que uno falle para contar como desierta. Por eso el resultado de las compras de un solo ítem se publicará siempre
+junto al principal, frente a las mejores reglas de ese grupo: en precisión, rubro, procedimiento y primera o posterior (29.7 %);
+en PR-AUC, rubro, tipo de entidad y primera o posterior (0.246).
 
 **Candado.** `modelo/08_prueba.py` guarda las huellas del código, los datos y los riesgos antes de mirar resultados. Si algo cambia, se
 niega a abrir la prueba, y escribe el resultado una sola vez.

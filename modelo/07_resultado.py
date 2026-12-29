@@ -67,6 +67,9 @@ modelo valida igual.
 esperada. Desde entonces las tasas previas se usan menos la tasa general del día. La elección se repitió igual y ganó otro ajuste del
 mismo modelo: {elegido["ajuste"]["n_estimators"]} árboles de {elegido["ajuste"]["num_leaves"]} hojas. Fue el último cambio de variables, con la prueba cerrada.
 
+**Después se subió la vara, no el modelo.** Al medir qué mira el modelo se vio que el número de ítems pesa mucho, y ninguna regla lo
+usaba. Se agregaron tres reglas que sí lo usan, con la prueba cerrada. La ventaja en precisión bajó de 10.8 a {100 * gana["dif_precision"][0]:.1f} puntos.
+
 ## Por qué exageraba
 
 La tasa general de los historiales pasó de {a0:.1f} % en entrenamiento a {a1:.1f} % en validación. Hay dos causas:
@@ -100,9 +103,9 @@ La ventaja sobre las reglas se mantiene en los dos casos.
 ## Lo que todavía no está bien
 
 - **Parte de la ventaja viene de cómo se define "desierta".** En una compra de varios ítems basta que uno falle, y en el {it["parcial"]:.0f} % de esas
-  desiertas otros sí tuvieron proveedor. Son solo {it["varios_items"]:,} convocatorias, pero ocupan el {it["varios_arriba"]:.0f} % de las marcadas como más riesgosas. Las reglas
-  no miran el número de ítems. **Con un solo ítem** el modelo acierta {100 * it["precision"][0]:.1f} % frente a {100 * it["precision"][1]:.1f} % (ventaja de {100 * it["precision"][2]:.1f} a {100 * it["precision"][3]:.1f} puntos), con PR-AUC de
-  {it["pr_auc"][0]:.3f} frente a {it["pr_auc"][1]:.3f}: sigue ganando, por menos.
+  desiertas otros sí tuvieron proveedor. Son solo {it["varios_items"]:,} convocatorias, pero ocupan el {it["varios_arriba"]:.0f} % de las marcadas como más riesgosas. Por eso se
+  agregaron reglas que también miran los ítems. **Con un solo ítem**, frente a las mejores reglas de ese grupo, el modelo acierta {100 * it["precision"][0]:.1f} % frente a {100 * it["precision"][1]:.1f} % (ventaja de {100 * it["precision"][2]:.1f} a {100 * it["precision"][3]:.1f} puntos), con PR-AUC de
+  {it["pr_auc"][0]:.3f} frente a {it["pr_auc"][1]:.3f}: sigue ganando, por menos. Los dos resultados se citan siempre juntos.
 - **En las compras largas exagera el riesgo:** hubo {d["partes"]["largas"][5]:.2f} desiertas por cada una esperada. Son {d["partes"]["largas"][0]:,} y parte de ellas sigue sin
   resultado. Con la regla escrita en el diseño, hoy no se recomendaría usarlo en ellas.
 - **Algunos datos cambian con el tiempo**, y el modelo puede envejecer. El PSI mide cuánto: menos de 0.10 es poco y más de 0.25, mucho.

@@ -171,6 +171,20 @@ def test_regla_de_tres_claves_vuelve_a_la_de_dos_si_hay_pocos_casos():
     assert reglas.predecir(con, reglas.REGLAS["Rubro, tipo de entidad y primera o posterior"])[0][0] == 0.25
 
 
+def test_reglas_con_items_no_los_pierden_si_hay_pocos_casos():
+    casos = [proceso(i, f"P{i}-1", "2025-08-01", "DESIERTO" if i % 4 == 0 or i >= 40 else "CONTRATADO", aviso="2025-08-20")
+             for i in range(80)]
+    con = construir([*casos, proceso(99, "V-1", "2026-03-05", "DESIERTO", aviso="2026-03-20")])
+    con.execute("""UPDATE convocatoria SET n_items = 3
+                   WHERE id = 'prueba-99' OR id IN (SELECT 'prueba-' || i FROM range(40, 80) t(i))""")
+    con.execute("UPDATE convocatoria SET rubro = 'otro' WHERE id = 'prueba-99'")
+    con.execute("CREATE OR REPLACE TEMP VIEW variables AS SELECT * FROM convocatoria")
+    # Nadie del rubro "otro" en entrenamiento: usa la tabla de items (de 2 a 4), no la tasa general de 62.5 %
+    assert reglas.predecir(con, reglas.REGLAS["Rubro, ítems y primera o posterior"])[0][0] == 1
+    con.execute("UPDATE convocatoria SET n_items = 1 WHERE id = 'prueba-99'")
+    assert reglas.predecir(con, reglas.REGLAS["Rubro, ítems y primera o posterior"])[0][0] == 0.25
+
+
 def test_las_particiones_dejan_90_dias_y_no_tocan_agosto():
     fin, inicio = date.fromisoformat(reglas.ENTRENA[1]), date.fromisoformat(reglas.VALIDA[0])
     assert inicio - fin >= timedelta(days=90)

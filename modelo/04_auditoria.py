@@ -12,7 +12,20 @@ AQUI = Path(__file__).resolve().parent
 sys.path[:0] = [str(AQUI), str(AQUI.parent / "src")]
 import duckdb
 import metricas as m
-from reglas import ENTRENA, MEJOR_AREA, MEJOR_PRECISION, PRUEBA, RESUELTA, VALIDA, aprende, entre, evaluar, todas
+from reglas import (
+    ENTRENA,
+    MEJOR_AREA,
+    MEJOR_PRECISION,
+    PRUEBA,
+    RESUELTA,
+    UN_ITEM_AREA,
+    UN_ITEM_PRECISION,
+    VALIDA,
+    aprende,
+    entre,
+    evaluar,
+    todas,
+)
 
 import config as c
 
@@ -156,6 +169,11 @@ def medir(con):
     print(tabla(["regla", "precision", "pr_auc", "gini", "calibracion"], r["reglas"]))
     if (max(notas, key=lambda n: notas[n][1]), max(notas, key=lambda n: notas[n][0])) != (MEJOR_AREA, MEJOR_PRECISION):
         raise SystemExit("Cambiaron las mejores reglas: revisa MEJOR_AREA, MEJOR_PRECISION y el documento.")
+    items = [x[0] for x in q(f"SELECT n_items FROM variables WHERE {entre(VALIDA)} AND {RESUELTA} ORDER BY id")]
+    solos = {n: evaluar([x for x, i in zip(f, items, strict=True) if i == 1]) for n, f in candidatas.items()}
+    if (max(solos, key=lambda n: solos[n][1]), max(solos, key=lambda n: solos[n][0])) != (UN_ITEM_AREA, UN_ITEM_PRECISION):
+        raise SystemExit("Cambiaron las mejores reglas con un solo item.")
+    r["un_item"] = solos[UN_ITEM_PRECISION][0], solos[UN_ITEM_AREA][1]
     elegida = candidatas[MEJOR_AREA]
     r["precisa"] = m.intervalo([x[:3] for x in candidatas[MEJOR_PRECISION]], [x[3] for x in elegida],
                                m.precision_arriba)
@@ -348,13 +366,18 @@ cohorte `{r["hash"][0][:32]}` `{r["hash"][0][32:]}`; abiertas `{r["hash"][1][:32
 ## 8. La regla simple que hay que superar
 
 Cada regla asigna a una convocatoria la tasa que tuvo su grupo en entrenamiento, o en los 180 días previos si usa historial.
-Si un grupo de tres claves tiene menos de 30 casos, se usa la regla de rubro y primera o posterior.
+Los ítems van en tres tramos: 1, de 2 a 4, y 5 o más. Si un grupo de tres claves tiene menos de 30 casos, se usa una tabla más
+general: la de ítems en las reglas que los miran, y la de rubro en las otras.
+
+**Las tres reglas con ítems se agregaron después**, al descubrir en validación que ese dato pesa mucho y se conoce el día de la
+publicación. Compararse con reglas que lo ignoran favorecía al modelo. Se hizo antes de abrir la prueba y solo hace más difícil aprobar.
+
 Resultados en validación ({r["validacion"][0]:,} convocatorias de {r["validacion"][1]:,} entidades; {r["base"]:.1f} % desiertas):
 
 {tabla(["Regla", "Desiertas en el 10 % de mayor riesgo %", "PR-AUC", "Gini", "Observadas / esperadas"], r["reglas"])}
 
-**El modelo debe superar a la mejor regla de cada métrica.** En PR-AUC es la de **rubro, tipo de entidad y primera o posterior**. En
-precisión es la de **procedimiento y primera o posterior**, con {r["precision_mejor"]:.1f} % ({100 * r["precisa"][0]:.1f} a {100 * r["precisa"][1]:.1f}). La primera, con intervalos del
+**El modelo debe superar a la mejor regla de cada métrica.** En PR-AUC es la de **rubro, ítems y primera o posterior**. En
+precisión es la de **procedimiento, ítems y primera o posterior**, con {r["precision_mejor"]:.1f} % ({100 * r["precisa"][0]:.1f} a {100 * r["precisa"][1]:.1f}). La primera, con intervalos del
 95 % por entidad, obtiene:
 
 - **Precisión en el 10 % de mayor riesgo:** {prec:.1f} % ({100 * iv["p"][0]:.1f} a {100 * iv["p"][1]:.1f}). Al azar sería {r["base"]:.1f} %.
@@ -370,11 +393,11 @@ precisión es la de **procedimiento y primera o posterior**, con {r["precision_m
 
 Se usará un modelo solo si en la prueba cumple **las cuatro condiciones** frente a las reglas, aprendidas con los mismos datos:
 
-1. **Precisión en el 10 % de mayor riesgo:** al menos 5 puntos más que la regla de procedimiento y primera o posterior, y el intervalo del
+1. **Precisión en el 10 % de mayor riesgo:** al menos 5 puntos más que la regla de procedimiento, ítems y primera o posterior, y el intervalo del
    95 % de la diferencia queda sobre cero.
-2. **PR-AUC:** mejor que la regla de rubro, tipo de entidad y primera o posterior; el intervalo del 95 % de la diferencia queda sobre cero.
+2. **PR-AUC:** mejor que la regla de rubro, ítems y primera o posterior; el intervalo del 95 % de la diferencia queda sobre cero.
 3. **Calibración:** entre 0.90 y 1.10 desiertas observadas por cada una esperada.
-4. **Estabilidad:** supera a la regla de procedimiento en precisión tanto en mayo como en junio.
+4. **Estabilidad:** supera a la misma regla de la condición 1 en precisión tanto en mayo como en junio.
 
 **Compras largas** (escrito después de la validación y antes de abrir la prueba). Se informan aparte de las cortas. Si en la prueba su
 calibración queda fuera de 0.80 a 1.20, o el modelo no supera ahí a la mejor regla en PR-AUC, la ficha dirá que no se use en ellas.
@@ -382,8 +405,9 @@ calibración queda fuera de 0.80 a 1.20, o el modelo no supera ahí a la mejor r
 **Las que sigan abiertas** no entran en el resultado principal. Se darán también los dos extremos, como si todas terminaran desiertas y
 como si ninguna, para mostrar cuánto podría moverse.
 
-**Varios ítems.** Basta que uno falle para contar como desierta, y las reglas no miran ese número. El resultado de las compras de un solo
-ítem se publicará junto al principal, porque es la comparación más justa.
+**Varios ítems.** Basta que uno falle para contar como desierta. Por eso el resultado de las compras de un solo ítem se publicará siempre
+junto al principal, frente a las mejores reglas de ese grupo: en precisión, rubro, procedimiento y primera o posterior ({r["un_item"][0]:.1f} %);
+en PR-AUC, rubro, tipo de entidad y primera o posterior ({r["un_item"][1]:.3f}).
 
 **Candado.** `modelo/08_prueba.py` guarda las huellas del código, los datos y los riesgos antes de mirar resultados. Si algo cambia, se
 niega a abrir la prueba, y escribe el resultado una sola vez.

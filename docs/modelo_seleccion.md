@@ -15,6 +15,9 @@ Intervalos del 95 %, remuestreando entidades. A es lo que dice el aviso, B agreg
 | Rubro y primera o posterior | 32.0 (29.0 a 34.8) | 0.263 (0.246 a 0.279) | 0.21 (0.17 a 0.24) | 0.99 (0.94 a 1.04) |
 | Rubro, tipo de entidad y primera o posterior | 31.2 (28.1 a 34.2) | 0.269 (0.249 a 0.289) | 0.22 (0.19 a 0.25) | 1.00 (0.95 a 1.05) |
 | Rubro, procedimiento y primera o posterior | 32.4 (29.5 a 35.4) | 0.264 (0.246 a 0.281) | 0.20 (0.17 a 0.23) | 0.99 (0.94 a 1.04) |
+| Ítems y primera o posterior | 35.8 (33.1 a 38.6) | 0.262 (0.248 a 0.277) | 0.14 (0.12 a 0.16) | 0.96 (0.91 a 1.01) |
+| Rubro, ítems y primera o posterior | 35.8 (32.7 a 38.9) | 0.300 (0.282 a 0.318) | 0.23 (0.20 a 0.27) | 0.99 (0.94 a 1.04) |
+| Procedimiento, ítems y primera o posterior | 36.7 (33.1 a 40.0) | 0.272 (0.254 a 0.290) | 0.12 (0.08 a 0.15) | 0.96 (0.92 a 1.02) |
 | Tasa previa de la entidad | 28.1 (25.3 a 31.8) | 0.237 (0.221 a 0.257) | 0.14 (0.10 a 0.18) | 0.88 (0.84 a 0.92) |
 | Tasa previa del rubro en la zona | 27.7 (24.8 a 30.4) | 0.244 (0.227 a 0.261) | 0.15 (0.12 a 0.18) | 0.97 (0.93 a 1.02) |
 | A, Regresión logística | 38.9 (35.7 a 41.5) | 0.311 (0.291 a 0.333) | 0.24 (0.21 a 0.28) | 0.99 (0.94 a 1.04) |
@@ -24,8 +27,8 @@ Intervalos del 95 %, remuestreando entidades. A es lo que dice el aviso, B agreg
 | A+B+C, Regresión logística | 41.6 (38.5 a 45.2) | 0.338 (0.317 a 0.364) | 0.30 (0.27 a 0.34) | 0.98 (0.93 a 1.03) |
 | **A+B+C, LightGBM** | 44.9 (41.8 a 47.8) | 0.372 (0.351 a 0.394) | 0.32 (0.29 a 0.36) | 0.99 (0.94 a 1.04) |
 
-**Elegido: A+B+C, LightGBM.** Frente a la mejor regla de cada métrica gana 10.8 puntos de precisión (7.3 a 13.6)
-y 0.103 de PR-AUC (0.086 a 0.119). La forma de elegir se escribió antes de la primera corrida: el más simple que
+**Elegido: A+B+C, LightGBM.** Frente a la mejor regla de cada métrica gana 8.2 puntos de precisión (5.0 a 11.6)
+y 0.072 de PR-AUC (0.057 a 0.089). La forma de elegir se escribió antes de la primera corrida: el más simple que
 no pierda con claridad frente al mejor.
 
 El dato de proyecto de inversión estuvo en la primera corrida y se quitó: hay dudas de si cambia después de publicar, y sin él el
@@ -34,6 +37,9 @@ modelo valida igual.
 **Un cambio se decidió después de mirar la validación.** La segunda corrida exageraba el riesgo: hubo 0.92 desiertas por cada una
 esperada. Desde entonces las tasas previas se usan menos la tasa general del día. La elección se repitió igual y ganó otro ajuste del
 mismo modelo: 400 árboles de 7 hojas. Fue el último cambio de variables, con la prueba cerrada.
+
+**Después se subió la vara, no el modelo.** Al medir qué mira el modelo se vio que el número de ítems pesa mucho, y ninguna regla lo
+usaba. Se agregaron tres reglas que sí lo usan, con la prueba cerrada. La ventaja en precisión bajó de 10.8 a 8.2 puntos.
 
 ## Por qué exageraba
 
@@ -61,17 +67,17 @@ La tasa general de los historiales pasó de 18.3 % en entrenamiento a 21.1 % en 
 
 | Qué se cambia | Precisión % | PR-AUC | Gini | Observadas / esperadas | Mejor regla: precisión % | Mejor regla: PR-AUC |
 |---|---|---|---|---|---|---|
-| Solo los historiales | 43.3 | 0.368 | 0.33 | 1.00 | 34.2 | 0.269 |
-| También las filas para aprender | 42.4 | 0.359 | 0.31 | 0.89 | 34.2 | 0.261 |
+| Solo los historiales | 43.3 | 0.368 | 0.33 | 1.00 | 36.7 | 0.300 |
+| También las filas para aprender | 42.4 | 0.359 | 0.31 | 0.89 | 36.4 | 0.303 |
 
 La ventaja sobre las reglas se mantiene en los dos casos.
 
 ## Lo que todavía no está bien
 
 - **Parte de la ventaja viene de cómo se define "desierta".** En una compra de varios ítems basta que uno falle, y en el 71 % de esas
-  desiertas otros sí tuvieron proveedor. Son solo 601 convocatorias, pero ocupan el 28 % de las marcadas como más riesgosas. Las reglas
-  no miran el número de ítems. **Con un solo ítem** el modelo acierta 37.1 % frente a 28.5 % (ventaja de 5.1 a 11.9 puntos), con PR-AUC de
-  0.295 frente a 0.246: sigue ganando, por menos.
+  desiertas otros sí tuvieron proveedor. Son solo 601 convocatorias, pero ocupan el 28 % de las marcadas como más riesgosas. Por eso se
+  agregaron reglas que también miran los ítems. **Con un solo ítem**, frente a las mejores reglas de ese grupo, el modelo acierta 37.1 % frente a 29.7 % (ventaja de 4.2 a 11.5 puntos), con PR-AUC de
+  0.295 frente a 0.246: sigue ganando, por menos. Los dos resultados se citan siempre juntos.
 - **En las compras largas exagera el riesgo:** hubo 0.77 desiertas por cada una esperada. Son 1,113 y parte de ellas sigue sin
   resultado. Con la regla escrita en el diseño, hoy no se recomendaría usarlo en ellas.
 - **Algunos datos cambian con el tiempo**, y el modelo puede envejecer. El PSI mide cuánto: menos de 0.10 es poco y más de 0.25, mucho.

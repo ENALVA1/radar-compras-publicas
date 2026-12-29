@@ -18,6 +18,8 @@ def aprende(entrena=ENTRENA, evalua=VALIDA):
 # Cada regla es una lista de tablas, de la mas fina a la mas general. Si el grupo tiene menos de 30 casos, se pasa
 # a la siguiente y, al final, a la tasa general.
 RUBRO, PROCEDIMIENTO = ("rubro", "numero > 1"), ("procedimiento", "numero > 1")
+TRAMO = "CASE WHEN n_items = 1 THEN 1 WHEN n_items < 5 THEN 2 ELSE 5 END"  # 1, de 2 a 4, 5 o mas
+ITEMS = (TRAMO, "numero > 1")
 REGLAS = {
     "Primera o posterior": [("numero > 1",)],
     "Procedimiento y primera o posterior": [PROCEDIMIENTO],
@@ -25,12 +27,19 @@ REGLAS = {
     "Rubro y primera o posterior": [RUBRO],
     "Rubro, tipo de entidad y primera o posterior": [("rubro", "tipo_entidad", "numero > 1"), RUBRO],
     "Rubro, procedimiento y primera o posterior": [("rubro", "procedimiento", "numero > 1"), RUBRO],
+    # Agregadas al ver en validacion que los items pesan mucho, antes de abrir la prueba. Solo suben la vara.
+    "Ítems y primera o posterior": [ITEMS],
+    "Rubro, ítems y primera o posterior": [("rubro", *ITEMS), ITEMS],
+    "Procedimiento, ítems y primera o posterior": [("procedimiento", *ITEMS), ITEMS],
 }
 
 
 # Las mejores en validacion: el modelo debe superar a cada una en su metrica
-MEJOR_AREA = "Rubro, tipo de entidad y primera o posterior"
-MEJOR_PRECISION = "Procedimiento y primera o posterior"
+MEJOR_AREA = "Rubro, ítems y primera o posterior"
+MEJOR_PRECISION = "Procedimiento, ítems y primera o posterior"
+# Lo mismo, solo entre las convocatorias de un item
+UN_ITEM_AREA = "Rubro, tipo de entidad y primera o posterior"
+UN_ITEM_PRECISION = "Rubro, procedimiento y primera o posterior"
 
 
 def predecir(con, tablas, entrena=ENTRENA, evalua=VALIDA, cuales=RESUELTA):
