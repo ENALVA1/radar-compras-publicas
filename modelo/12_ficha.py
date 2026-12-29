@@ -2,8 +2,8 @@
 
 Uso:  python -I modelo/12_ficha.py
 
-Mientras el examen final este cerrado, la ficha deja marcado su lugar. Cuando exista docs/modelo_examen.json, lo llena y
-agrega cuantas compras tenian monto en cada copia de los datos.
+Necesita los resultados de la prueba y del examen final. Tambien cuenta cuantas compras tenian
+monto en cada copia de los datos.
 """
 import importlib
 import json
@@ -21,30 +21,33 @@ DOCS = c.RAIZ / "docs"
 VERDE, GRIS, TEXTO, TENUE = "#0B7A83", "#C9CDD2", "#1E2B33", "#5B6770"  # los mismos colores del tablero
 
 
-def grafico(r):
-    """Dos paneles con la misma escala. Es un SVG escrito a mano: no necesita otro programa y pesa 3 KB."""
+def grafico(prueba, final):
+    """La prueba y el examen, con la misma escala. Es un SVG escrito a mano: no necesita otro programa y pesa 3 KB."""
     def pct(x):
         return f"{100 * x:.0f}"
-    total, uno = r["total"], r["un_item"]
-    p = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 394" width="900" height="394" role="img" '
-         f'aria-label="De cada 100 compras marcadas quedan desiertas {pct(total["modelo"]["precision"][0])} con el modelo, '
-         f'{pct(total["regla_precision"]["precision"][0])} con una regla simple y {pct(total["tasa"])} al azar">',
+    paneles = [(28, "Prueba: mayo y junio de 2026", prueba), (478, "Examen final: 1 de agosto al 2 de octubre", final)]
+    # Por cada periodo: modelo, regla simple y azar
+    leidos = [[pct(x["total"]["modelo"]["precision"][0]), pct(x["total"]["regla_precision"]["precision"][0]),
+               pct(x["total"]["tasa"])] for x in (prueba, final)]
+    p = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 416" width="900" height="416" role="img" '
+         'aria-label="De cada 100 compras marcadas quedaron desiertas, con el modelo, una regla simple y al azar: '
+         f'{", ".join(leidos[0])} en la prueba y {", ".join(leidos[1])} en el examen final">',
          '<g font-family="Segoe UI, Helvetica, Arial, sans-serif">',
-         '<rect x="0.5" y="0.5" width="899" height="393" rx="6" fill="#FFFFFF" stroke="#DDE3E5"/>']
+         '<rect x="0.5" y="0.5" width="899" height="415" rx="6" fill="#FFFFFF" stroke="#DDE3E5"/>']
 
     def letra(x, y, texto, tam=15, color=TEXTO, ancla="start", peso=400):
         p.append(f'<text x="{x}" y="{y}" font-size="{tam}" fill="{color}" text-anchor="{ancla}" '
                  f'font-weight="{peso}">{texto}</text>')
-    letra(28, 40, "El modelo encuentra más compras desiertas que la mejor regla simple", 21, peso=600)
-    letra(28, 65, "De cada 100 compras marcadas como las más riesgosas, cuántas quedaron desiertas. Mayo y junio de 2026",
-          14, TENUE)
-    for x0, titulo, d in ((28, "Todas las compras", total), (478, "Solo las de un ítem", uno)):
+    letra(28, 40, "El modelo superó a la regla simple en la prueba y en el examen final", 21, peso=600)
+    letra(28, 65, "De cada 100 compras marcadas como las más riesgosas, cuántas quedaron desiertas", 14, TENUE)
+    for x0, titulo, r in paneles:
+        d = r["total"]
         letra(x0, 108, titulo, 16, peso=600)
         letra(x0, 128, f"{d['convocatorias']:,} compras", 13, TENUE)
         filas = (("Modelo", d["modelo"]["precision"], VERDE), ("Regla simple", d["regla_precision"]["precision"], GRIS),
                  ("Al azar", [d["tasa"]], GRIS))
         for i, (nombre, v, color) in enumerate(filas):
-            y, ancho = 146 + i * 52, 5.2 * 100 * v[0]
+            y, ancho = 146 + i * 52, 4.3 * 100 * v[0]
             letra(x0 + 88, y + 23, nombre, 14, ancla="end")
             p.append(f'<path d="M{x0 + 98} {y}h{ancho - 4:.1f}a4 4 0 0 1 4 4v26a4 4 0 0 1 -4 4h-{ancho - 4:.1f}z" '
                      f'fill="{color}"/>')
@@ -54,10 +57,13 @@ def grafico(r):
     letra(28, 326, "Entre paréntesis, el intervalo del 95 %. Marcadas: el 10 % de mayor riesgo. "
           "Desierta: al menos un ítem sin proveedor.",
           13, TENUE)
-    vistas = [pct(d["mejor_regla_aqui"]["precision"]) for d in (total, uno)]
+    vistas = [pct(x["total"]["mejor_regla_aqui"]["precision"]) for x in (prueba, final)]
+    uno = [[pct(x["un_item"][k]["precision"][0]) for k in ("modelo", "regla_precision")] for x in (prueba, final)]
     letra(28, 348, "Regla simple: la que más acertó, de once, en los meses anteriores. Vistas después, la mejor llegó a "
           f"{vistas[0]} y a {vistas[1]}.", 13, TENUE)
-    letra(28, 370, "Fuente: OECE, a través de Open Contracting Partnership, CC BY 4.0. Datos transformados.", 13, TENUE)
+    letra(28, 370, f"Solo con compras de un ítem: {uno[0][0]} frente a {uno[0][1]} en la prueba, y {uno[1][0]} frente a "
+          f"{uno[1][1]} en el examen.", 13, TENUE)
+    letra(28, 392, "Fuente: OECE, a través de Open Contracting Partnership, CC BY 4.0. Datos transformados.", 13, TENUE)
     return "\n".join([*p, "</g>", "</svg>"]) + "\n"
 
 
@@ -94,10 +100,6 @@ CABEZA = ("| Compras | Cuántas | Modelo | Regla elegida antes | Mejor regla, vi
 
 
 def del_examen():
-    if not examen.RESULTADO.exists():
-        return ("**PENDIENTE.** Las predicciones de 11,215 compras publicadas del 1 de agosto al 2 de "
-                "octubre se guardaron antes de "
-                "recibir los\ndatos de diciembre. Aquí irá el resultado, sea cual sea.")
     r = json.loads(examen.RESULTADO.read_text(encoding="utf-8"))
     n, antes, despues = monto_en_las_dos_copias()
     t, sin = r["total"], sum(r["estados"]["cohorte"].get(k, 0) for k in ("abierta", "anulada", "no aparece"))
@@ -125,8 +127,6 @@ de diciembre. {"**Cumplió las cuatro condiciones**" if r["cumple"] else "**No c
 
 
 def una_sola_copia():
-    if not examen.RESULTADO.exists():
-        return "no se ve cómo estaba cada aviso el día en que se publicó. El examen final medirá cuánto cambian."
     cambios = json.loads(examen.COPIAS.read_text(encoding="utf-8"))["cambio_por_dato"]
     usa = max(v[1] for k, v in cambios.items() if k != "tiene_proyecto")
     return (f"no se ve cómo estaba cada aviso el día en que se publicó. Entre el 4 de octubre y el 28 de\n"
@@ -160,14 +160,16 @@ Sirve para decidir **qué compras revisar primero**, por ejemplo sus requisitos 
   aunque sí su tipo y sus resultados anteriores.
 - **Tipo de modelo:** 400 árboles de decisión pequeños que se suman (LightGBM). [Un ejemplo inventado](modelo_ejemplo.md) muestra sus razones.
 
-## Cómo le fue en la prueba
+## Cómo le fue
+
+![De cada 100 compras marcadas, cuántas quedaron desiertas con el modelo, con una regla simple y al azar, en la prueba y en el examen](modelo_precision.svg)
+
+En las tablas, el modelo, las reglas y el azar dicen cuántas quedaron desiertas **de cada 100 marcadas**. La regla con la que se compara
+se eligió antes, con los meses anteriores. La de al lado es la que más acertó de las once en cada fila: solo se conoce después.
+
+## La prueba
 
 Las condiciones se escribieron antes de entrenar. El modelo se congeló y la prueba de mayo y junio de 2026 se abrió **una sola vez**.
-
-![De cada 100 compras marcadas, cuántas quedan desiertas con el modelo, con una regla simple y al azar](modelo_precision.svg)
-
-En la tabla, el modelo, las reglas y el azar dicen cuántas quedaron desiertas **de cada 100 marcadas**. La regla con la que se compara
-se eligió antes, con los meses anteriores. La de al lado es la que más acertó de las once en cada fila: solo se conoce después.
 
 {CABEZA}
 {fila("**Todas**", t)}
@@ -223,7 +225,8 @@ Son los primeros 16 caracteres. Las huellas completas están en `modelo/congelad
 def main():
     r, congelado, final = (json.loads(x.read_text(encoding="utf-8")) for x in
                            (DOCS / "modelo_prueba.json", AQUI / "congelado.json", examen.CONGELADO))
-    for nombre, x in (("modelo_precision.svg", grafico(r)), ("modelo_ficha.md", ficha(r, congelado, final))):
+    resultado = json.loads(examen.RESULTADO.read_text(encoding="utf-8"))
+    for nombre, x in (("modelo_precision.svg", grafico(r, resultado)), ("modelo_ficha.md", ficha(r, congelado, final))):
         (DOCS / nombre).write_text(x, encoding="utf-8", newline="\n")
         print(nombre)
 

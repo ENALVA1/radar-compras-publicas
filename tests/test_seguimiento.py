@@ -64,6 +64,13 @@ def test_el_grafico_es_valido_y_las_barras_siguen_a_los_datos():
     def parte(x):
         return {"convocatorias": 1000, "tasa": x / 2, "modelo": {"precision": [x, x - 0.03, x + 0.03]},
                 "regla_precision": {"precision": [x - 0.1, x - 0.13, x - 0.07]}, "mejor_regla_aqui": {"precision": x - 0.08}}
-    svg = ET.fromstring(ficha.grafico({"total": parte(0.5), "un_item": parte(0.3)}))
+    svg = ET.fromstring(ficha.grafico(*({"total": parte(x), "un_item": parte(x - 0.1)} for x in (0.5, 0.3))))
     textos = ["".join(t.itertext()) for t in svg.iter("{http://www.w3.org/2000/svg}text")]
-    assert {"50", "40", "25", "30", "20", "15", "(47 a 53)"} <= set(textos)
+    assert {"50", "40", "25", "30", "20", "15", "(47 a 53)", "(27 a 33)"} <= set(textos)
+    assert "Solo con compras de un ítem: 40 frente a 30 en la prueba, y 20 frente a 10 en el examen." in textos
+    assert any(t.endswith("la mejor llegó a 42 y a 22.") for t in textos)
+    anchos = [float(p.get("d").split("h")[1].split("a")[0]) for p in svg.iter("{http://www.w3.org/2000/svg}path")]
+    assert anchos == pytest.approx([430 * x - 4 for x in (0.5, 0.4, 0.25, 0.3, 0.2, 0.15)], abs=0.06)
+    # Los intervalos ocupan unos 60 puntos y deben caber en el ancho de 900
+    intervalos = [float(t.get("x")) for t in svg.iter("{http://www.w3.org/2000/svg}text") if t.text.startswith("(")]
+    assert len(intervalos) == 4 and max(intervalos) + 60 < 890

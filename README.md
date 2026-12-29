@@ -60,20 +60,17 @@ y [todos coincidieron](docs/diseno_tablero.md#comparación-con-duckdb). El archi
 
 ## ¿Se puede saber desde el primer día qué compra quedará desierta?
 
-En parte, sí. Un modelo estima ese riesgo el día en que se publica la compra, para decidir cuáles revisar primero. Se probó una sola
-vez, con 11,015 compras de mayo y junio de 2026 que no había visto:
+En parte, sí. Un modelo estima ese riesgo el día en que se publica la compra y **se evaluó dos veces con compras que no había visto**:
+11,015 de mayo y junio de 2026, y 10,118 del 1 de agosto al 2 de octubre que ya tenían resultado. En la segunda, las predicciones
+quedaron guardadas, con su huella publicada, antes de recibir los resultados.
 
-![De cada 100 compras marcadas, 43 quedan desiertas con el modelo, 36 con una regla simple y 21 al azar](docs/modelo_precision.svg)
+![De cada 100 compras marcadas, quedaron desiertas 43 con el modelo y 36 con una regla simple en la prueba, y 47 y 35 en el examen final](docs/modelo_precision.svg)
 
-- **Es una ayuda para priorizar, no un veredicto:** más de la mitad de las compras marcadas sí consigue proveedor. No califica a
-  entidades, y no se publican predicciones.
-- **No sirve para todo.** En las compras largas, como las licitaciones públicas, una regla simple ordenó mejor el riesgo. La ficha
-  recomienda no usarlo ahí.
-- **Se cuidó no hacer trampa.** El monto, por ejemplo, parece un gran dato, pero suele aparecer cuando la compra ya avanzó. Usarlo
-  sería leer la respuesta. El criterio se escribió antes de entrenar, y el modelo se congeló antes de abrir la prueba.
-- **Pasó un segundo examen, más exigente.** Las predicciones de 11,215 compras de agosto a octubre se guardaron antes de recibir los
-  datos de diciembre. De cada 100 marcadas, 47 quedaron desiertas, frente a 35 con la regla simple. En las de un solo ítem fueron
-  41 y 33. Unas 1,100 aún no tienen resultado.
+- **Ayuda a priorizar; no es un veredicto.** Más de la mitad de las compras marcadas no queda desierta. No califica a entidades, y no
+  se publican predicciones.
+- **No se recomienda en compras largas**, como las licitaciones públicas: ahí pasó una evaluación y falló la otra.
+- **Se cuidó no leer la respuesta.** El monto parece un gran dato, pero aparece cuando la compra avanza: lo tenía el 22 % de las que
+  seguían abiertas en octubre y el 91 % de esas mismas en diciembre. Por eso el modelo no lo usa.
 
 Para saber más: [ficha del modelo](docs/modelo_ficha.md), [un ejemplo con sus razones](docs/modelo_ejemplo.md),
 [seguimiento mes a mes](docs/modelo_seguimiento.md) y [diseño completo](docs/modelo_diseno.md).

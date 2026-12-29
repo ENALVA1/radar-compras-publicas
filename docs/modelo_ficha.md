@@ -20,14 +20,16 @@ Sirve para decidir **qué compras revisar primero**, por ejemplo sus requisitos 
   aunque sí su tipo y sus resultados anteriores.
 - **Tipo de modelo:** 400 árboles de decisión pequeños que se suman (LightGBM). [Un ejemplo inventado](modelo_ejemplo.md) muestra sus razones.
 
-## Cómo le fue en la prueba
+## Cómo le fue
+
+![De cada 100 compras marcadas, cuántas quedaron desiertas con el modelo, con una regla simple y al azar, en la prueba y en el examen](modelo_precision.svg)
+
+En las tablas, el modelo, las reglas y el azar dicen cuántas quedaron desiertas **de cada 100 marcadas**. La regla con la que se compara
+se eligió antes, con los meses anteriores. La de al lado es la que más acertó de las once en cada fila: solo se conoce después.
+
+## La prueba
 
 Las condiciones se escribieron antes de entrenar. El modelo se congeló y la prueba de mayo y junio de 2026 se abrió **una sola vez**.
-
-![De cada 100 compras marcadas, cuántas quedan desiertas con el modelo, con una regla simple y al azar](modelo_precision.svg)
-
-En la tabla, el modelo, las reglas y el azar dicen cuántas quedaron desiertas **de cada 100 marcadas**. La regla con la que se compara
-se eligió antes, con los meses anteriores. La de al lado es la que más acertó de las once en cada fila: solo se conoce después.
 
 | Compras | Cuántas | Modelo | Regla elegida antes | Mejor regla, vista después | Al azar | Observadas / esperadas |
 |---|---|---|---|---|---|---|
