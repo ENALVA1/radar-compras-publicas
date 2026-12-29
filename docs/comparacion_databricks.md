@@ -39,6 +39,8 @@ céntimo. El valor guardado era idéntico (por ejemplo, 10070.925); cada motor r
 |---|---|---|---|
 | 28/12/2026 18:41 | 10 | 57256 | 57256 |
 | 28/12/2026 18:45 | 0 | 0 | 57256 |
+| 28/12/2026 19:04 | 0 | 0 | 57256 |
+| 28/12/2026 19:07 | 0 | 0 | 57256 |
 
 Una ejecución sin archivos nuevos carga 0 meses y la tabla conserva el mismo número de filas.
 
@@ -48,6 +50,28 @@ Una ejecución sin archivos nuevos carga 0 meses y la tabla conserva el mismo n�
 | 28/12/2026 18:43 | oro | 71 | 71 |
 | 28/12/2026 18:46 | plata | 100 | 100 |
 | 28/12/2026 18:46 | oro | 71 | 71 |
+| 28/12/2026 19:05 | plata | 100 | 99 |
+| 28/12/2026 19:06 | plata | 100 | 99 |
+| 28/12/2026 19:08 | plata | 100 | 100 |
+| 28/12/2026 19:09 | oro | 71 | 71 |
+
+## Un control detiene el job: falla provocada
+
+El 28/12/2026 se subió **a propósito** un lote con un total falso: un proceso de más en mayo (7,636 en lugar de 7,635). Los
+archivos de datos eran los mismos. El job se activó solo y pasó esto:
+
+| Tarea | Resultado |
+|---|---|
+| bronce | Correcta: reconoció los archivos y cargó 0 meses |
+| plata | Correcta: reconstruyó las tablas con los mismos datos |
+| controles_plata | **Falló en sus dos intentos:** "procesos 2026-05: esperado 7636.0, obtenido 7635.0" |
+| oro | No se ejecutó |
+| controles_oro | No se ejecutó |
+
+Las siete tablas del modelo en oro conservaron la misma versión de Delta. Por eso hay dos filas con 99 de 100 controles
+correctos en la tabla anterior. Después se borró el lote de prueba y el job volvió a terminar bien.
+
+Límite: el control protege a oro, no a plata, que ya se había reconstruido cuando se detectó la falla.
 
 ## Detalle por mes
 

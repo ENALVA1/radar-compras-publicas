@@ -148,6 +148,24 @@ Una ejecución sin archivos nuevos carga 0 meses y la tabla conserva el mismo n�
 
 {tabla(["Controles (hora de Lima)", "Capa", "Controles", "Correctos"], controles)}
 
+## Un control detiene el job: falla provocada
+
+El 28/12/2026 se subió **a propósito** un lote con un total falso: un proceso de más en mayo (7,636 en lugar de 7,635). Los
+archivos de datos eran los mismos. El job se activó solo y pasó esto:
+
+| Tarea | Resultado |
+|---|---|
+| bronce | Correcta: reconoció los archivos y cargó 0 meses |
+| plata | Correcta: reconstruyó las tablas con los mismos datos |
+| controles_plata | **Falló en sus dos intentos:** "procesos 2026-05: esperado 7636.0, obtenido 7635.0" |
+| oro | No se ejecutó |
+| controles_oro | No se ejecutó |
+
+Las siete tablas del modelo en oro conservaron la misma versión de Delta. Por eso hay dos filas con 99 de 100 controles
+correctos en la tabla anterior. Después se borró el lote de prueba y el job volvió a terminar bien.
+
+Límite: el control protege a oro, no a plata, que ya se había reconstruido cuando se detectó la falla.
+
 ## Detalle por mes
 
 {tabla(["Medida", "Mes", "DuckDB", "Databricks", "Resultado"], detalle)}
