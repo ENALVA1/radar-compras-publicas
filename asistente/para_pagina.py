@@ -18,6 +18,9 @@ from pathlib import Path
 CARPETA = Path(__file__).resolve().parent.parent / "data" / "asistente" / "examen"
 SEMILLA = 20_261_229
 AVISO_MIXTA = "Esta pregunta tiene dos partes. Califica solo la de la ley: la cifra ya la comprueba un programa."
+NUMEROS = r"\d+(?:\.\d+)*(?:\s*(?:,|y|e|al)\s*\d+(?:\.\d+)*)*"
+ARTICULO = re.compile(rf"(\bart(?:[íi]culos?|s?\.)|\bnumeral(?:es)?|\bdisposición complementaria \w+|"
+                      rf"\((?:Ley(?!\s+32069)|Reglamento))(\s+){NUMEROS}", re.I)
 NOTAS = ("bien", "mal", "duda")
 
 
@@ -47,9 +50,14 @@ def solo_la_ley(respuesta):
     return " ".join(f for f in re.split(r"(?<=[.!?])\s+", respuesta) if "{" not in f)
 
 
+def tapar_articulos(texto):
+    """El modelo solo cita casi siempre el mismo articulo: verlo diria cual es. Se tapa igual en las dos versiones."""
+    return ARTICULO.sub(r"\1\2[…]", texto).replace("**", "")
+
+
 def armar(hoja, clave, norma):
     """La lista para la pagina y, aparte, el orden de las versiones."""
-    dadas = {(x["id"], x["version"]): "" if x["no_respondio"] else x["respuesta"] for x in hoja}
+    dadas = {(x["id"], x["version"]): "" if x["no_respondio"] else tapar_articulos(x["respuesta"]) for x in hoja}
     azar, pagina, orden = random.Random(SEMILLA), [], {}
     for t in sorted((t for t in clave if t["tipo"] in ("norma", "mixta")), key=lambda t: t["id"]):
         versiones, mixta = ["D"], t["tipo"] == "mixta"

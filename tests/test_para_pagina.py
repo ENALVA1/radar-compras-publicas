@@ -44,6 +44,22 @@ def test_la_pagina_no_da_pistas_de_la_version_ni_del_juez():
     assert pp.armar(HOJA, CLAVE, NORMA) == (pagina, orden)  # se puede repetir
 
 
+@pytest.mark.parametrize(("texto", "tapado"), [
+    ("Lo dice el artículo 84 de la Ley 32069.", "Lo dice el artículo […] de la Ley 32069."),
+    ("Ver arts. 31 y 32, y el numeral 90.1.", "Ver arts. […], y el numeral […]."),
+    ("Son 8 UIT (Reglamento 136), **no** 10.", "Son 8 UIT (Reglamento […]), no 10."),
+    ("La disposición complementaria final 14 da 30 días.", "La disposición complementaria final […] da 30 días."),
+    ("Según la norma (Ley 32069), son 5 días.", "Según la norma (Ley 32069), son 5 días.")])
+def test_se_tapan_los_articulos_y_no_las_cifras(texto, tapado):
+    assert pp.tapar_articulos(texto) == tapado
+
+
+def test_se_tapan_en_las_dos_versiones():
+    hoja = [x | {"respuesta": "Son 5 dias, segun el articulo 84."} for x in HOJA[1:]] + HOJA[:1]
+    pagina, _ = pp.armar(hoja, CLAVE, NORMA)
+    assert {r for p in pagina[1:] for r in p["respuestas"]} == {"Son 5 dias, segun el articulo […]."}
+
+
 def test_en_las_mixtas_solo_va_la_parte_de_la_ley():
     pagina, orden = pp.armar(HOJA, CLAVE, NORMA)
     for p in pagina[-4:]:

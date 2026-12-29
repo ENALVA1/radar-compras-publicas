@@ -101,6 +101,11 @@ Escrito antes de congelar el asistente y de abrir la prueba.
 - **Candados:** `asistente/examen.py` se niega a correr si cambió algo congelado, si las huellas de las preguntas o de la clave no son
   las anotadas en git, o si la prueba ya se abrió. Si se corta por la cuota gratuita, continúa desde lo guardado.
 
+**Nota del 29 de diciembre de 2026, después de abrir la prueba y antes de calificar.** Se taparon los números de artículo en las
+respuestas de las dos versiones que ve Enalva. El modelo solo citaba casi siempre el mismo, y eso delataba cuál era. Taparlos no lo
+perjudica: sus artículos equivocados tampoco se ven. La ceguera igual no es perfecta: se notan el estilo de cada uno y las respuestas
+vacías.
+
 Además se informan, sin exigir un mínimo, los segundos y los tokens por pregunta.
 
 ## Buscador
