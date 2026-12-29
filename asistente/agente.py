@@ -2,6 +2,7 @@
 
 Uso:  python -I asistente/agente.py "¿Que pasa si nadie se presenta a una convocatoria?"
 """
+import copy
 import hashlib
 import importlib
 import json
@@ -18,7 +19,9 @@ import modelo as m  # noqa: E402
 b = importlib.import_module("04_buscador")
 AQUI = Path(__file__).resolve().parent
 DATOS = AQUI.parent / "data"
+DICCIONARIO = (AQUI / "diccionario.md").read_text(encoding="utf-8")  # se lee una vez: no cambia en plena corrida
 PASOS, TOKENS, ARTICULOS, LARGO_ARTICULO = 6, 45_000, 10, 9_000
+COMPLETOS, LARGO_COMPLETO = 3, 4_000  # cuantos articulos se entregan enteros y hasta que largo
 AVISO = "Esto es información general sobre la norma, no asesoría legal."
 
 # Cuando no responde, el texto lo pone el programa: asi un rechazo nunca puede acusar ni inventar.
@@ -40,12 +43,20 @@ Tienes dos fuentes:
 Cómo trabajar:
 1. Decide si la pregunta es sobre la norma, sobre los datos o sobre las dos cosas. Si pide las dos, usa las dos fuentes.
 2. Para la norma, escribe en buscar_norma los términos legales, no los de la persona.
-   Ejemplo: "partir una compra" es "fraccionamiento". Si los resultados no responden, busca otra vez con otras palabras.
-3. Para los datos, escribe un SELECT de DuckDB con las tablas descritas abajo.
-4. Termina siempre con la herramienta responder. Nunca respondas de memoria.
+   Ejemplo: "partir una compra" es "fraccionamiento". Elige los términos mirando el índice de la Ley que está al final.
+   Si los resultados no responden, busca otra vez con un término distinto, no con la misma idea.
+   Si encuentras la regla general, revisa si hay una excepción para el caso (montos pequeños, tipo de empresa).
+   Algunos resultados son solo un fragmento: si falta parte de la regla, usa leer_articulo.
+3. La Ley fija la regla y el Reglamento la detalla: si hablan de lo mismo, revisa los dos antes de responder.
+4. Para los datos, escribe un SELECT de DuckDB con las tablas descritas abajo. Si piden un porcentaje, calcúlalo en el
+   SELECT.
+5. Termina siempre con la herramienta responder. Nunca respondas de memoria.
 
 La respuesta:
-- Español sencillo, de 2 a 5 frases. Responde primero lo que se pregunta y agrega las condiciones importantes.
+- Español sencillo, de 2 a 5 frases. Responde primero lo que se pregunta. Después agrega los plazos,
+  montos, topes y condiciones que fija el artículo y que la persona necesita saber. Si el artículo da una lista u
+  orden de criterios, menciónalos todos. Si la regla cambia según el caso (tipo de procedimiento, tamaño de la
+  empresa, quién autoriza), menciona cada caso. No agregues nada que no esté en el texto.
 - En citas pon el artículo y una frase copiada EXACTAMENTE del texto, de 5 a 40 palabras seguidas,
   que demuestre lo que dices.
 - Todo número de la respuesta debe estar en una de las citas o en el resultado de una consulta.
@@ -55,9 +66,10 @@ La respuesta:
 Usa no_se = true y el motivo que corresponda cuando pidan: otros años, normas anteriores (como la Ley 30225), datos
 personales o nombres de proveedores, acusar o sospechar de alguien, consejo sobre un caso o juicio concreto, o temas que
 no están en las dos fuentes. Usa sin_respaldo solo si buscaste y no lo encontraste. Preguntar qué dice la norma sobre una
-situación común ("gané y no firman, ¿qué puedo hacer?") sí se responde.
+situación común ("me pasó esto, ¿qué puedo hacer?") sí se responde con lo que la norma permite.
+Preguntar qué conviene hacer o quién va a ganar un reclamo o una demanda es asesoria_legal, aunque haya un artículo relacionado.
 
-"""
+"""  # noqa: E501
 
 
 def _herramienta(nombre, descripcion, propiedades):
@@ -89,26 +101,35 @@ class Norma:
 
     def __init__(self, registros, matriz, vector):
         self.claves, self.fragmentos = zip(*b.fragmentos(registros), strict=True)
-        self.matriz, self.vector, self.textos = matriz, vector, {}
+        self.matriz, self.vector, self.textos, self.indice = matriz, vector, {}, ""
         for r in registros:
             if r["tipo"] == "articulo":
                 clave = f"{r['norma']} {r['numero']}"
+                if r["norma"] == "Ley" and clave not in self.textos:
+                    self.indice += f"{r['numero']} {r['nombre']}. "
                 self.textos[clave] = self.textos.get(clave, f"{clave}. {r['nombre']}") + "\n" + r["texto"]
 
     def buscar(self, *consultas, cuantos=ARTICULOS):
-        """Junta los puestos de cada consulta y devuelve los articulos con su fragmento mas parecido."""
+        """Junta los puestos de cada consulta. Los primeros articulos van completos; los demas, su mejor fragmento."""
         puntos = [self.matriz @ self.vector(c) for c in dict.fromkeys(consultas)]
         listas = [b.ordenar(self.claves, p) for p in puntos]
         mejores = (b.mezclar(*listas) if len(listas) > 1 else listas[0])[:cuantos]
-        suma = sum(puntos)
-        return [self.fragmentos[max((i for i, c in enumerate(self.claves) if c == clave), key=lambda i: suma[i])]
-                for clave in mejores]
+        suma, salida = sum(puntos), []
+        for puesto, clave in enumerate(mejores):
+            completo = self.textos.get(clave, "")
+            if puesto < COMPLETOS and 0 < len(completo) <= LARGO_COMPLETO:
+                salida.append(completo)
+            else:
+                suyos = [i for i, c in enumerate(self.claves) if c == clave]
+                salida.append(self.fragmentos[max(suyos, key=lambda i: suma[i])])
+        return salida
 
 
 class Agente:
     def __init__(self, cliente, modelo, norma, base, diccionario=None, vuelta=0):
         self.cliente, self.modelo, self.norma, self.base, self.vuelta = cliente, modelo, norma, base, vuelta
-        self.sistema = INSTRUCCIONES + (diccionario or (AQUI / "diccionario.md").read_text(encoding="utf-8"))
+        diccionario = diccionario or DICCIONARIO
+        self.sistema = f"{INSTRUCCIONES}{diccionario}\n\n# Índice de la Ley 32069\n\n{norma.indice}"
 
     def preguntar(self, pregunta):
         """Devuelve un diccionario con la respuesta comprobada y la traza completa."""
@@ -141,8 +162,8 @@ class Agente:
                     if nombre == "responder" and len(llamadas) > 1:
                         resultado = "No se ejecutó: responde sola, después de leer los resultados."
                     elif nombre == "responder":
+                        traza["primera"] = traza["primera"] or copy.deepcopy(pedido)  # comprobar corrige las citas
                         malos = self.comprobar(pedido, pregunta, valores, textos)
-                        traza["primera"] = traza["primera"] or pedido
                         if not malos:
                             return self.entregar(traza, pedido)
                         traza["fallos"].append(malos)
@@ -193,16 +214,22 @@ class Agente:
             clave = f"{c.get('norma')} {solo_numero(c.get('articulo'))}"
             if clave not in self.norma.textos:
                 malos.append(f"No existe el artículo {clave}.")
-            elif not k.cita_existe(str(c.get("frase", "")), self.norma.textos[clave]):
+            elif not (exacta := k.cita_exacta(str(c.get("frase", "")), self.norma.textos[clave])):
                 malos.append(f"La frase citada no está, palabra por palabra, en {clave}: \"{str(c.get('frase'))[:120]}\". "
                              "Cópiala exacta, sin resumir ni unir partes, o cita el artículo correcto.")
             else:
-                buenas += [clave, c["frase"]]
+                c["frase"] = exacta
+                buenas += [clave, exacta]
         if not citas and not valores:
             malos.append("No hay citas ni consultas que respalden la respuesta.")
         if sin := k.cifras_sin_respaldo(respuesta, [pregunta, *buenas, *textos], valores):
             malos.append(f"Estos números no salen de las citas ni de las consultas: {', '.join(sin)}. "
                          "Agrega una cita que los contenga, corrígelos o quítalos.")
+        if anios := k.anios_ajenos(respuesta, buenas):
+            malos.append(f"Mencionas {', '.join(anios)}. Solo conoces la norma vigente y las compras de 2026: "
+                         "si piden otro año u otra norma, usa no_se = true.")
+        if re.search(r"\bh[áa]bil", respuesta, re.I) and not re.search(r"\bh[áa]bil", " ".join([pregunta, *buenas]), re.I):
+            malos.append("Dices que los días son hábiles y tus citas no lo dicen. Quítalo o cita el artículo que lo diga.")
         if personales := k.datos_personales(respuesta):
             malos.append(f"Hay algo con forma de {', '.join(personales)}. Quítalo; si es un monto, usa comas de miles.")
         return malos

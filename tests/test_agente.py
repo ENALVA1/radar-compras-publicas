@@ -70,6 +70,7 @@ def test_una_respuesta_con_respaldo_pasa(probar):
     (responder("Dura 10 días.", articulo="99"), "No existe"),  # articulo inventado
     (responder("Dura 15 días."), "15"),  # cifra inventada
     (responder("Dura quince días."), "15"),  # con letras
+    (responder("Dura 10 días hábiles.", frase="juego dura diez días"), "hábiles"),  # la cita no dice habiles
     (responder("Dura bastante.", citar=False), "No hay citas"),  # sin respaldo
     (responder("Escribe a alguien" + "@correo.test."), "correo"),  # dato personal
     (responder(no_se=True, motivo="porque sí"), "motivo"),
@@ -78,6 +79,31 @@ def test_lo_inventado_se_bloquea_despues_de_un_reintento(probar, mala, aviso):
     r, falso = probar(mala)
     assert r["final"]["no_se"] and r["final"]["respuesta"] == ag.MOTIVOS["sin_respaldo"] and not r["final"]["citas"]
     assert len(falso.pedidos) == 2 and aviso in falso.pedidos[1][-1]["content"]
+
+
+def test_la_cita_se_copia_de_la_norma():
+    articulo = ("Regla. Se requiere:\na) Tener inscripción vigente.\n"
+                "b) Pagar, en todos los casos, la cuota (única) del mes de enero.")
+    saltada = "Se requiere tener inscripción vigente. Pagar en todos los casos la cuota única del mes de enero"
+    assert k.cita_exacta(saltada, articulo) == "Pagar, en todos los casos, la cuota (única) del mes de enero"
+    assert k.cita_exacta("tener inscripción VIGENTE", articulo) is None  # muy corta
+    assert k.cita_exacta("pagar siempre la cuota doble del mes de enero", articulo) is None
+
+
+def test_un_pedido_mal_formado_es_un_paso_perdido(tmp_path):
+    malo = {"message": '{"error":"Model output is not in expected format, adjust parameters"}'}
+    r = m.Cliente(lambda modelo, cuerpo: (400, 0, malo), tmp_path).pedir(m.MODELOS[0], [])
+    assert r["fin"] == "mal_formado" and not m.texto_de(r["mensaje"])
+
+
+def test_no_acepta_otro_anio_aunque_este_en_la_pregunta(probar):
+    r, _ = probar(responder("En 2018 duraba 10 días."), pregunta="¿Cuánto duraba en 2018?")
+    assert r["final"]["no_se"]
+
+
+def test_la_primera_respuesta_se_guarda_sin_corregir(probar):
+    r, _ = probar(responder("Dura 10 días.", frase="UN MÁXIMO de diez días hábiles"))
+    assert r["final"]["citas"][0]["frase"] == FRASE and r["primera"]["citas"][0]["frase"].startswith("UN MÁXIMO")
 
 
 def test_puede_corregirse_en_el_reintento(probar):
@@ -107,6 +133,10 @@ def test_las_reglas_de_los_datos(probar):
     assert "AS casos" in ver("SELECT avg(desierto::INT) FROM procesos WHERE cerrado")
     assert "WHERE vigente" in ver("SELECT sum(monto_adjudicado_soles) FROM adjudicaciones")
     assert "0.10 | 40" in ver("SELECT avg(desierto::INT) AS tasa, count(*) AS casos FROM procesos WHERE cerrado")
+    assert "no se unen" in ver("SELECT sum(1) FROM procesos p JOIN adjudicaciones a ON true")
+    assert "no se unen" in ver("SELECT count(*) FROM procesos, items")
+    assert "no cuantas quedaron desiertas" in ver(
+        "SELECT 100.0 * avg(desierto::int) AS tasa, count(*) AS casos FROM procesos WHERE cerrado")
     pocos = ver("SELECT provincia, avg(desierto::INT) AS tasa, count(*) AS casos FROM items WHERE cerrado GROUP BY 1")
     assert "SOLA" not in pocos and "menos de 30 casos" in pocos
 

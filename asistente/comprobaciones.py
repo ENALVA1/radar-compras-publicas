@@ -34,7 +34,28 @@ def palabras(texto):
     return re.findall(r"\w+", unicodedata.normalize("NFC", texto).lower())
 
 
+def cita_exacta(frase, articulo):
+    """El tramo mas largo de la frase que esta en el articulo, copiado del articulo. None si no alcanza.
+
+    Los modelos suelen saltarse una letra de lista ("c)") o unir dos partes. Lo que se muestra es siempre texto de la norma:
+    si la frase no esta entera, se necesita un tramo de al menos 8 palabras seguidas.
+    """
+    articulo = unicodedata.normalize("NFC", articulo)
+    lugares = [m.span() for m in re.finditer(r"\w+", articulo)]
+    texto, frase = f" {' '.join(palabras(articulo))} ", palabras(frase)
+    for largo in range(len(frase), 3, -1):
+        if largo < len(frase) and largo < 8:
+            return None
+        for i in range(len(frase) - largo + 1):
+            donde = texto.find(f" {' '.join(frase[i:i + largo])} ")
+            if donde >= 0:
+                n = texto[:donde].count(" ")
+                return articulo[lugares[n][0]:lugares[n + largo - 1][1]]
+    return None
+
+
 def cita_existe(frase, articulo):
+    """La frase entera esta en el articulo, palabra por palabra."""
     frase = palabras(frase)
     return len(frase) >= 4 and f" {' '.join(frase)} " in f" {' '.join(palabras(articulo))} "
 
@@ -89,6 +110,14 @@ def cifras_sin_respaldo(respuesta, respaldos, valores=()):
     return malos + [f"{v:.0f}" for v in en_palabras(respuesta) if v > 2 and v not in hay]
 
 
+def anios_ajenos(respuesta, respaldos):
+    """Anios distintos de 2026 que no estan en las citas. Repetir el anio de la pregunta no es un respaldo."""
+    hay = {v for t in respaldos for v, *_ in cifras(t)}
+    return sorted({f"{v:.0f}" for v, dec, veces in cifras(respuesta)
+                   if dec == 0 and veces == 1 and 1990 <= v <= 2035 and v != 2026 and v not in hay
+                   and re.search(rf"\b{v:.0f}\b", respuesta)})
+
+
 # --- Consultas ---
 class ConsultaRechazada(ValueError):
     pass
@@ -125,6 +154,9 @@ def revisar_sql(con, sql):
         if n.get("type") == "BASE_TABLE" and (n["table_name"].lower() not in TABLAS | {p.lower() for p in propias}
                                               or n.get("schema_name") not in ("", "main", None) or n.get("catalog_name")):
             raise ConsultaRechazada(f"La tabla {n['table_name']} no existe. Usa procesos, items o adjudicaciones.")
+        lados = [(n.get(lado) or {}).get("table_name", "").lower() for lado in ("left", "right")]
+        if n.get("type") == "JOIN" and all(x in TABLAS for x in lados):
+            raise ConsultaRechazada("Las tablas no se unen: no hay clave comun y los montos se repetirian. Usa una sola.")
     # Reglas del diccionario que cambian el resultado si se olvidan
     limpio = re.sub(r"'[^']*'", "''", sql.lower())
     if re.search(r"(items_)?desiertos?\b", limpio) and re.search(r"\bavg\s*\(|/", limpio):
@@ -163,4 +195,5 @@ def consultar(con, sql, segundos=SEGUNDOS):
             aviso += (f" Se quitaron {len(filas) - len(bastan)} filas con menos de {MINIMO} casos. "
                       f"Usa HAVING count(*) >= {MINIMO}.")
         filas = bastan
+        aviso += " `casos` es el total de compras terminadas que se revisaron, no cuantas quedaron desiertas."
     return columnas, filas, aviso.strip()
