@@ -2,50 +2,50 @@
  "con_reformulacion": {
   "databricks-gpt-oss-20b": {
    "reformulada": {
-    "entre_los_5_primeros": 20,
-    "entre_los_10_primeros": 24,
-    "entre_los_20_primeros": 24,
-    "preguntas": 28,
-    "mrr": 0.566
-   },
-   "las_dos": {
-    "entre_los_5_primeros": 21,
-    "entre_los_10_primeros": 25,
+    "entre_los_5_primeros": 17,
+    "entre_los_10_primeros": 22,
     "entre_los_20_primeros": 26,
     "preguntas": 28,
-    "mrr": 0.607
+    "mrr": 0.567
+   },
+   "las_dos": {
+    "entre_los_5_primeros": 20,
+    "entre_los_10_primeros": 25,
+    "entre_los_20_primeros": 27,
+    "preguntas": 28,
+    "mrr": 0.582
    }
   },
   "databricks-gpt-oss-120b": {
    "reformulada": {
-    "entre_los_5_primeros": 23,
+    "entre_los_5_primeros": 24,
     "entre_los_10_primeros": 26,
     "entre_los_20_primeros": 26,
     "preguntas": 28,
-    "mrr": 0.623
-   },
-   "las_dos": {
-    "entre_los_5_primeros": 23,
-    "entre_los_10_primeros": 26,
-    "entre_los_20_primeros": 26,
-    "preguntas": 28,
-    "mrr": 0.648
-   }
-  },
-  "databricks-qwen3-next-80b-a3b-instruct": {
-   "reformulada": {
-    "entre_los_5_primeros": 23,
-    "entre_los_10_primeros": 25,
-    "entre_los_20_primeros": 26,
-    "preguntas": 28,
-    "mrr": 0.751
+    "mrr": 0.659
    },
    "las_dos": {
     "entre_los_5_primeros": 25,
     "entre_los_10_primeros": 26,
     "entre_los_20_primeros": 26,
     "preguntas": 28,
-    "mrr": 0.73
+    "mrr": 0.633
+   }
+  },
+  "databricks-qwen3-next-80b-a3b-instruct": {
+   "reformulada": {
+    "entre_los_5_primeros": 21,
+    "entre_los_10_primeros": 23,
+    "entre_los_20_primeros": 26,
+    "preguntas": 28,
+    "mrr": 0.679
+   },
+   "las_dos": {
+    "entre_los_5_primeros": 23,
+    "entre_los_10_primeros": 26,
+    "entre_los_20_primeros": 27,
+    "preguntas": 28,
+    "mrr": 0.679
    }
   },
   "databricks-llama-4-maverick": {
@@ -54,14 +54,14 @@
     "entre_los_10_primeros": 24,
     "entre_los_20_primeros": 24,
     "preguntas": 28,
-    "mrr": 0.771
+    "mrr": 0.765
    },
    "las_dos": {
     "entre_los_5_primeros": 22,
     "entre_los_10_primeros": 25,
     "entre_los_20_primeros": 27,
     "preguntas": 28,
-    "mrr": 0.666
+    "mrr": 0.676
    }
   }
  },
@@ -82,7 +82,7 @@
    "entre_los_20_primeros": 25,
    "preguntas": 28,
    "mrr": 0.561,
-   "segundos": 0.254
+   "segundos": 0.265
   },
   "mezcla": {
    "entre_los_5_primeros": 15,
@@ -90,7 +90,7 @@
    "entre_los_20_primeros": 23,
    "preguntas": 28,
    "mrr": 0.42,
-   "segundos": 0.256
+   "segundos": 0.267
   }
  },
  "diferencia_de_acierto_contra_palabras": {

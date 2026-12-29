@@ -29,16 +29,19 @@ Un modelo de lenguaje reescribe la pregunta antes de buscar: "partir una compra"
 | Quién reescribe | Qué se busca | Entre los 5 | Entre los 10 | Entre los 20 | MRR |
 |---|---|---|---|---|---|
 | Nadie | Pregunta original | 21 | 22 | 25 | 0.561 |
-| gpt-oss-20b | Solo la reescrita | 20 | 24 | 24 | 0.566 |
-| gpt-oss-20b | Las dos juntas | 21 | 25 | 26 | 0.607 |
-| gpt-oss-120b | Solo la reescrita | 23 | 26 | 26 | 0.623 |
-| gpt-oss-120b | Las dos juntas | 23 | 26 | 26 | 0.648 |
-| qwen3-next-80b-a3b-instruct | Solo la reescrita | 23 | 25 | 26 | 0.751 |
-| qwen3-next-80b-a3b-instruct | Las dos juntas | 25 | 26 | 26 | 0.730 |
-| llama-4-maverick | Solo la reescrita | 24 | 24 | 24 | 0.771 |
-| llama-4-maverick | Las dos juntas | 22 | 25 | 27 | 0.666 |
+| gpt-oss-20b | Solo la reescrita | 17 | 22 | 26 | 0.567 |
+| gpt-oss-20b | Las dos juntas | 20 | 25 | 27 | 0.582 |
+| gpt-oss-120b | Solo la reescrita | 24 | 26 | 26 | 0.659 |
+| gpt-oss-120b | Las dos juntas | 25 | 26 | 26 | 0.633 |
+| qwen3-next-80b-a3b-instruct | Solo la reescrita | 21 | 23 | 26 | 0.679 |
+| qwen3-next-80b-a3b-instruct | Las dos juntas | 23 | 26 | 27 | 0.679 |
+| llama-4-maverick | Solo la reescrita | 24 | 24 | 24 | 0.765 |
+| llama-4-maverick | Las dos juntas | 22 | 25 | 27 | 0.676 |
 
 **Sí ayuda.** Con las dos juntas, el artículo correcto está entre los 10 primeros en 25 o 26 de 28 preguntas; sin reescribir, en 22. El asistente
 busca así. "Las dos juntas" suma los puestos de ambas listas y protege de una mala traducción.
+
+La medición se repitió después de recuperar dos fórmulas que el PDF había perdido. Los tres buscadores dieron lo mismo. Las filas
+con pregunta reescrita cambiaron hasta en 4 aciertos solo por volver a pedir la frase: el modelo no escribe siempre lo mismo.
 
 Se repite con `python -I asistente/04_buscador.py`. Los puestos de cada pregunta están en [asistente_buscador.json](asistente_buscador.json).
