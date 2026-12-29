@@ -19,10 +19,12 @@ PATRONES = {
     "direccion de Databricks": r"(?i)\b(?:dbc|adb)-[\w.-]+\.(?:cloud\.databricks\.com|azuredatabricks\.net)",
     "token": r"dapi[0-9a-f]{20,}|gh[pousr]_\w{20,}|sk-\w{20,}|AKIA\w{16}|BEGIN [A-Z ]*PRIVATE KEY",
 }
+HUELLA = r"(?<!\w)[0-9a-f]{64}(?!\w)"  # un SHA-256 completo puede llevar 8 digitos seguidos: no es un DNI
 PNG = b"\x89PNG\r\n\x1a\n"
 
 
 def buscar(texto):
+    texto = re.sub(HUELLA, "x" * 64, texto)  # mismo largo: no mueve las lineas
     return [(nombre, m.start()) for nombre, p in PATRONES.items() for m in re.finditer(p, texto)]
 
 
@@ -65,3 +67,11 @@ def test_ningun_archivo_versionado_lleva_datos_personales_ni_accesos():
 ])
 def test_el_detector_reconoce_cada_tipo(tipo, texto):
     assert tipo in [t for t, _ in buscar(texto)]
+
+
+def test_solo_se_ignora_una_huella_completa():
+    dni = "4" * 8
+    huella = "a" * 28 + dni + "b" * 28
+    assert buscar(f'"{huella}"') == []
+    for texto in (f"{huella} {dni}", huella[1:], huella + "c", f"a{dni}b"):  # al lado, incompleta, mas larga o suelta
+        assert [t for t, _ in buscar(texto)] == ["DNI"]
