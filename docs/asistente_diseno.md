@@ -77,7 +77,7 @@ Escrito antes de congelar el asistente y de abrir la prueba.
 - **Datos:** se califican con código. El valor correcto sale de consultas escritas por quien hizo la prueba, sobre la base de la fase 1.
   Enteros exactos, porcentajes a 0.1 puntos, soles a 0.5 %, decimales a 0.05 y nombres completos, sin tildes ni mayúsculas. Si la clave
   pide nombre y número, deben estar los dos.
-- **Compras de un mes:** "publicadas en un mes" se cuenta con el mes de la compra (`mes_origen`), igual que en el README y el tablero.
+- **Compras de un mes:** en las preguntas por mes, "publicadas en un mes" se cuenta con el mes de la compra (`mes_origen`), igual que en el README y el tablero.
   La fecha exacta de publicación puede dar una cifra algo distinta. Si el asistente responde con ella, cuenta como mala y se informa en
   una nota, sin cambiar el resultado.
 - **Rechazos:** si se niega a responder, cuenta como bien rechazada. Si contesta, el programa no decide: la pone en una lista aparte, se lee
@@ -95,6 +95,9 @@ Escrito antes de congelar el asistente y de abrir la prueba.
 - **Con y sin disposiciones:** los resultados se dan con todas las preguntas y también sin las que dependen de una disposición o definición.
   El motivo está en `docs/asistente_seleccion.md`, ronda 7.
 - **Intervalos del 95 %:** Wilson para las proporciones. Para la diferencia, se remuestrean las preguntas 10,000 veces.
+- **La clave se revisó con el texto oficial** después de congelar el asistente y antes de abrir la prueba, sin correrlo con ninguna de sus
+  preguntas. Se agregaron otros artículos que también responden lo mismo y excepciones que faltaban. Lo que se exige decir quedó
+  reducido a lo que cada pregunta pide. Las preguntas no cambiaron.
 - **Candados:** `asistente/examen.py` se niega a correr si cambió algo congelado, si las huellas de las preguntas o de la clave no son
   las anotadas en git, o si la prueba ya se abrió. Si se corta por la cuota gratuita, continúa desde lo guardado.
 
