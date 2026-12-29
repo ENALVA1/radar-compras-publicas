@@ -41,10 +41,12 @@ def test_la_pagina_sin_conexion(monkeypatch):
     from streamlit.testing.v1 import AppTest
     monkeypatch.setenv("RADAR_DEMO", "guardada")
     p = AppTest.from_file(str(AQUI / "demo.py"), default_timeout=60).run()
-    assert not p.exception and "Modo con respuestas guardadas" in p.info[0].value and p.chat_input[0].disabled
+    assert not p.exception and "Modo con respuestas guardadas" in p.info[0].value and p.text_input[0].disabled
     assert "no asesoría legal" in p.caption[0].value and "21 de octubre de 2026" in p.caption[0].value
-    for boton, v in zip(range(4), GUARDADAS["respuestas"], strict=True):
-        p.button[boton].click().run()
+    ejemplos = [b for b in p.button if b.label in demo.EJEMPLOS]
+    for n, v in enumerate(GUARDADAS["respuestas"]):
+        ejemplos[n].click().run()
+        ejemplos = [b for b in p.button if b.label in demo.EJEMPLOS]
         assert not p.exception and p.subheader[0].value == v["pregunta"]
         assert (p.warning if v["no_se"] else p.success)[0].value.startswith(v["respuesta"][:30])
         assert [c.value for c in p.code] == [t["sql"] for t in v["tablas"]]

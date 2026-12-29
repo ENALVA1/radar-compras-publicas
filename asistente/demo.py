@@ -114,14 +114,17 @@ def pagina():
         st.info(f"**Modo con respuestas guardadas.** {motivo} Los cuatro ejemplos muestran lo que respondió el asistente el "
                 f"{guardadas['fecha']}. No se puede escribir una pregunta nueva.")
 
+    with st.form("pregunta", border=False):
+        caja, boton = st.columns([5, 1], vertical_alignment="bottom")
+        escrita = caja.text_input("Tu pregunta", disabled=agente is None, max_chars=400, placeholder="¿Qué quieres saber?")
+        enviada = boton.form_submit_button("Preguntar", disabled=agente is None, width="stretch")
+    st.caption("O prueba un ejemplo:")
     elegida = None
     for columna, (tipo, texto) in zip(st.columns(len(EJEMPLOS)), EJEMPLOS.items(), strict=True):
         if columna.button(tipo, help=texto, width="stretch"):
             elegida = texto
-    escrita = st.chat_input("Escribe tu pregunta", disabled=agente is None, max_chars=400)
-    pregunta = escrita or elegida
+    pregunta = elegida or (escrita.strip() if enviada else "")
     if not pregunta:
-        st.write("Pulsa un ejemplo" + (" o escribe tu pregunta abajo." if agente else "."))
         return
     if agente is None:
         v = next(x for x in guardadas["respuestas"] if x["pregunta"] == pregunta)

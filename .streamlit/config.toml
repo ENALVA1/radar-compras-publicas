@@ -3,3 +3,6 @@ gatherUsageStats = false  # no enviar datos de uso a Streamlit
 
 [server]
 address = "localhost"  # solo se ve en esta computadora
+
+[client]
+toolbarMode = "viewer"  # sin el boton de publicar
