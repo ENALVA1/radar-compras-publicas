@@ -5,4 +5,7 @@ gatherUsageStats = false  # no enviar datos de uso a Streamlit
 address = "localhost"  # solo se ve en esta computadora
 
 [client]
-toolbarMode = "viewer"  # sin el boton de publicar
+toolbarMode = "minimal"  # sin menu ni boton de publicar
+
+[theme]
+baseFontSize = 19  # para que se lea tambien en una captura reducida

@@ -36,13 +36,16 @@ def test_estan_guardados_los_cuatro_ejemplos():
     assert rechazo["no_se"] and not rechazo["citas"] and not rechazo["tablas"]
 
 
+def test_la_fecha_se_lee_bien():
+    assert demo.fecha_larga("2026-12-29") == "29 de diciembre de 2026"
+
+
 def test_la_pagina_sin_conexion(monkeypatch):
     pytest.importorskip("streamlit")  # va en otro entorno: requirements-demo.txt
     from streamlit.testing.v1 import AppTest
     monkeypatch.setenv("RADAR_DEMO", "guardada")
     p = AppTest.from_file(str(AQUI / "demo.py"), default_timeout=60).run()
-    assert not p.exception and "Modo con respuestas guardadas" in p.info[0].value and p.text_input[0].disabled
-    assert "no asesoría legal" in p.caption[0].value and "21 de octubre de 2026" in p.caption[0].value
+    assert not p.exception and p.text_input[0].disabled
     ejemplos = [b for b in p.button if b.label in demo.EJEMPLOS]
     for n, v in enumerate(GUARDADAS["respuestas"]):
         ejemplos[n].click().run()
@@ -50,3 +53,8 @@ def test_la_pagina_sin_conexion(monkeypatch):
         assert not p.exception and p.subheader[0].value == v["pregunta"]
         assert (p.warning if v["no_se"] else p.success)[0].value.startswith(v["respuesta"][:30])
         assert [c.value for c in p.code] == [t["sql"] for t in v["tablas"]]
+        assert all(any(c["frase"] in x.value and c["lugar"] in x.value for x in p.markdown) for c in v["citas"])
+        aviso, detalle = p.caption[0].value, p.caption[-1].value  # los avisos siguen a la vista con cada respuesta
+        assert f"Respuestas guardadas del {demo.fecha_larga(GUARDADAS['fecha'])}" in aviso
+        assert "no asesoría legal" in aviso and "21 de octubre de 2026" in aviso
+        assert v["pasos"][-1] in detalle and f"{v['tokens']:,} tokens" in detalle

@@ -41,6 +41,24 @@ def trozos_png(datos):
     return nombres
 
 
+def textos_gif(datos):
+    """Los textos que un GIF puede llevar escondidos: comentarios, letreros y datos de programas."""
+    def colores(b):
+        return 3 * 2 ** ((b & 7) + 1) if b & 128 else 0
+    i, textos = 13 + colores(datos[10]), []
+    while datos[i] != 0x3B:  # fin del archivo
+        extension, clase = datos[i] == 0x21, datos[i + 1]
+        i += 2 if extension else 11 + colores(datos[i + 9])
+        partes = []
+        while datos[i]:
+            partes.append(datos[i + 1:i + 1 + datos[i]])
+            i += 1 + datos[i]
+        i += 1
+        if extension and clase != 0xF9 and partes[0] != b"NETSCAPE2.0":  # se permiten los tiempos y la repeticion
+            textos.append(b"".join(partes))
+    return textos + ([datos[i + 1:]] if datos[i + 1:] else [])
+
+
 def versionados():
     salida = subprocess.run(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"], cwd=RAIZ,
                             capture_output=True, check=True).stdout
@@ -55,6 +73,10 @@ def test_ningun_archivo_versionado_lleva_datos_personales_ni_accesos():
         if datos.startswith(PNG):
             if malos := trozos_png(datos) & {"tEXt", "iTXt", "zTXt", "eXIf"}:
                 problemas.append((nombre, sorted(malos)))
+            continue
+        if datos.startswith(b"GIF89a"):
+            if textos_gif(datos):
+                problemas.append((nombre, "texto dentro del GIF"))
             continue
         texto = datos.decode("utf-8")  # un binario desconocido falla aqui, a proposito
         # Se informa la linea y el tipo, nunca el valor encontrado
@@ -85,3 +107,11 @@ def test_solo_se_ignora_un_monto_comparado():
     assert buscar("WHERE monto_soles >= 10" + "0" * 6) == []
     for texto in (f"monto_soles >= 5 AND dni = {dni}", f"monto_soles = {dni}", f"dni >= {dni}", f"monto {dni}"):
         assert [t for t, _ in buscar(texto)] == ["DNI"]
+
+
+def test_se_ve_el_texto_escondido_en_un_gif():
+    imagen = b"\x2c" + b"\0" * 4 + b"\1\0\1\0\0" + b"\2\2D\1\0"
+    inicio = b"GIF89a\1\0\1\0\x80\0\0" + b"\0" * 6 + b"\x21\xf9\4\0\0\0\0\0"
+    assert textos_gif(inicio + imagen + b"\x3b") == []
+    assert textos_gif(inicio + b"\x21\xfe\3ana\0" + imagen + b"\x3b") == [b"ana"]
+    assert textos_gif(inicio + imagen + b"\x3bana") == [b"ana"]
