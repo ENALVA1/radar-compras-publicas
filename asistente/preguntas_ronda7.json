@@ -1,0 +1,92 @@
+[
+ {
+  "id": "S01",
+  "tipo": "norma",
+  "pregunta": "¿Qué significa que un contrato sea a suma alzada?",
+  "articulos": [
+   "Reglamento DEF85"
+  ],
+  "respuesta": "Es una modalidad de pago: se ofrece un monto fijo por todo el trabajo, cuando las cantidades y calidades ya están definidas."
+ },
+ {
+  "id": "S02",
+  "tipo": "norma",
+  "pregunta": "¿A quién se le llama postor?",
+  "articulos": [
+   "Reglamento DEF63"
+  ],
+  "respuesta": "A la persona o empresa que participa en un procedimiento de selección, desde que presenta su oferta."
+ },
+ {
+  "id": "S03",
+  "tipo": "norma",
+  "pregunta": "¿Qué es la liquidación de un contrato?",
+  "articulos": [
+   "Reglamento DEF42"
+  ],
+  "respuesta": "El cálculo que determina el costo total del contrato y su saldo."
+ },
+ {
+  "id": "S04",
+  "tipo": "norma",
+  "pregunta": "Me hablaron de un pacto de integridad. ¿Eso qué es?",
+  "articulos": [
+   "Reglamento DEF57"
+  ],
+  "respuesta": "El compromiso formal del proveedor de actuar con honestidad y transparencia durante la contratación."
+ },
+ {
+  "id": "S05",
+  "tipo": "norma",
+  "pregunta": "En una obra, ¿qué quiere decir mayor metrado?",
+  "articulos": [
+   "Reglamento DEF47"
+  ],
+  "respuesta": "Que una partida ya prevista necesita más cantidad que la calculada en el expediente técnico, sin cambiar el diseño."
+ },
+ {
+  "id": "S06",
+  "tipo": "norma",
+  "pregunta": "Un concurso empezó antes de que rigiera la Ley 32069. ¿Con qué reglas sigue?",
+  "articulos": [
+   "Ley DCT4"
+  ],
+  "respuesta": "Con las normas vigentes cuando se convocó."
+ },
+ {
+  "id": "S07",
+  "tipo": "norma",
+  "pregunta": "Unas leyes todavía mencionan al OSCE. ¿Cómo debo entenderlo ahora?",
+  "articulos": [
+   "Ley DCF23"
+  ],
+  "respuesta": "Como OECE, el Organismo Especializado para las Contrataciones Públicas Eficientes."
+ },
+ {
+  "id": "S08",
+  "tipo": "norma",
+  "pregunta": "Vivo muy lejos de la entidad. ¿Me dan días extra por la distancia para presentar una apelación?",
+  "articulos": [
+   "Reglamento DCF4"
+  ],
+  "respuesta": "No. El término de la distancia no se aplica a los plazos de selección, de impugnación ni al procedimiento sancionador."
+ },
+ {
+  "id": "S09",
+  "tipo": "norma",
+  "pregunta": "¿Los trabajadores que evalúan las ofertas pueden recibir un bono?",
+  "articulos": [
+   "Ley DCF15"
+  ],
+  "respuesta": "Sí, pueden recibir una bonificación anual sobre su remuneración, con las condiciones y metas que fija el reglamento."
+ },
+ {
+  "id": "S10",
+  "tipo": "norma",
+  "pregunta": "¿Hasta qué monto la contratación de un notario queda fuera de la ley de contrataciones?",
+  "articulos": [
+   "Reglamento DCF6"
+  ],
+  "respuesta": "Para montos por debajo de 8 UIT."
+ }
+]

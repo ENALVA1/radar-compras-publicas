@@ -67,6 +67,29 @@ Se corre dos veces con las 60 preguntas. La ronda 5 sumó 113 (56 + 57). Si la r
 **Resultado:** 58 y 55, suma 113. Es exactamente lo mismo que la ronda 5, así que según la regla se queda la ronda 6. No es una
 mejora demostrada: N18 ya se responde, aunque no siempre sin errores, y otras preguntas suben y bajan de una corrida a otra.
 
+## Ronda 7, fuera de plan: regla escrita antes de correrla
+
+**Rompe el límite de seis rondas.** Se hace porque hay un defecto, no para subir el puntaje: el diseño promete responder sobre la Ley y el
+Reglamento, y 172 partes de la norma (41 disposiciones de la Ley, 37 del Reglamento y 94 definiciones) se podían encontrar, pero no abrir
+ni citar.
+
+**De dónde salió.** De dos lugares, y uno es la propia prueba final:
+
+- Un ensayo del examen con preguntas inventadas. A "¿Qué es la buena pro?" respondió que estaba fuera de su tema. Se repitió tres veces y las
+  tres rechazó sin buscar nada: cree que explicar un término no le toca.
+- El ejemplo de formato de la clave de la prueba final, que nombraba una disposición del Reglamento (R-DCF14). No se vio la pregunta, pero sí
+  se supo así que **al menos una de las 80 depende de una disposición**. Por eso el resultado final se publicará con y sin las preguntas de ese
+  tipo. Al preparar el arreglo se vio el título de esa disposición en una lista; su texto no se leyó.
+
+**Qué cambia, y nada más:** (1) las disposiciones y definiciones se pueden abrir y citar con un código, y pasan la misma comprobación de frase
+textual; (2) una línea en las instrucciones: explicar un término de compras públicas sí es parte del tema.
+
+**Se queda si cumple todo esto; si no, vuelve la ronda 6 y la limitación se declara:**
+
+1. Pasan las pruebas automáticas.
+2. Responde bien al menos 8 de 10 preguntas nuevas: 5 de definiciones y 5 de disposiciones (`asistente/preguntas_ronda7.json`). Se leen a mano.
+3. La suma de dos corridas con las 60 no baja de 110. Una corrida de 55 ya se vio como variación normal.
+
 ## Cuánto aporta cada parte
 
 Medido con la ronda 6.

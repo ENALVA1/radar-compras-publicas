@@ -74,13 +74,23 @@ Escrito antes de congelar el asistente y de abrir la prueba.
 
 - **Cuenta la primera corrida de la versión completa.** La segunda solo mide cuánto varía. El modelo solo, la búsqueda simple y el
   agente sin comprobaciones se corren para comparar. Todo eso es secundario y no reemplaza al resultado oficial.
-- **Datos y rechazos:** se califican con código. El valor correcto sale de consultas escritas por quien hizo la prueba, sobre la
-  base de la fase 1. Enteros exactos, porcentajes a 0.1 puntos, soles a 0.5 %, decimales a 0.05 y nombres completos, sin tildes ni
-  mayúsculas. Si la clave pide nombre y número, deben estar los dos.
-- **Norma y mixtas:** Enalva las califica a mano, sin ver la nota del modelo juez. Su nota es la oficial. La del juez se publica al
-  lado, con su porcentaje de acuerdo. En las mixtas, además, el código revisa la cifra.
-- **La diferencia con el modelo solo (criterio 4)** usa la misma clase de nota en los dos lados: la de Enalva si también califica las
-  respuestas del modelo solo; si no, la del juez en ambos.
+- **Datos:** se califican con código. El valor correcto sale de consultas escritas por quien hizo la prueba, sobre la base de la fase 1.
+  Enteros exactos, porcentajes a 0.1 puntos, soles a 0.5 %, decimales a 0.05 y nombres completos, sin tildes ni mayúsculas. Si la clave
+  pide nombre y número, deben estar los dos.
+- **Rechazos:** si se niega a responder, cuenta como bien rechazada. Si contesta, el programa no decide: la pone en una lista aparte, se lee
+  contra lo que la clave da por bueno y por malo, y se decide a mano con el motivo escrito. A veces aclarar el malentendido también es correcto.
+- **Norma y mixtas:** Enalva las califica a mano y a ciegas. Ve la pregunta, lo que se debía decir y dos respuestas en orden al azar, sin saber
+  cuál es del asistente y cuál del modelo solo, sin citas y sin la nota del juez. Son 76 notas: las 36 de norma de cada uno y la parte de
+  norma de las 4 mixtas del asistente. Una respuesta que se abstiene cuenta como mala. En las mixtas, además, el código revisa la cifra.
+- **Dudas:** las que marque como "no sé" se revisan contra el texto oficial y se deciden con el motivo escrito. Se publica cuántas fueron.
+  Todo cambio posterior de una nota queda anotado con su motivo.
+- **La nota de Enalva es la oficial.** La del juez se publica al lado, con el porcentaje de acuerdo y el kappa de Cohen sobre las 76.
+  El kappa descuenta el acuerdo que saldría por azar: 0 es puro azar y 1 es acuerdo total.
+- **La diferencia con el modelo solo (criterio 4)** se mide solo en la norma, con las notas de Enalva en los dos lados. Si solo alcanza a
+  calificar las del asistente, se usa el juez en ambos y se dice. No se publica una diferencia total: el modelo solo no tiene las tablas, y
+  eso la inflaría.
+- **Con y sin disposiciones:** los resultados se dan con todas las preguntas y también sin las que dependen de una disposición o definición.
+  El motivo está en `docs/asistente_seleccion.md`, ronda 7.
 - **Intervalos del 95 %:** Wilson para las proporciones. Para la diferencia, se remuestrean las preguntas 10,000 veces.
 - **Candados:** `asistente/examen.py` se niega a correr si cambió algo congelado, si las huellas de las preguntas o de la clave no son
   las anotadas en git, o si la prueba ya se abrió. Si se corta por la cuota gratuita, continúa desde lo guardado.
