@@ -48,5 +48,6 @@ def test_no_vuelve_a_pedir_lo_guardado(tmp_path):
 
 
 def test_las_medidas():
-    assert b.medir([1, 2, 10]) == {"entre_los_5_primeros": 2, "preguntas": 3, "mrr": 0.533}
+    assert b.medir([1, 2, 10]) == {
+        "entre_los_5_primeros": 2, "entre_los_10_primeros": 3, "entre_los_20_primeros": 3, "preguntas": 3, "mrr": 0.533}
     assert b.intervalo([9, 9, 9], [1, 1, 1]) == [100.0, 100.0, 100.0]

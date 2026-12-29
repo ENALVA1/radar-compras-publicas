@@ -17,6 +17,7 @@ import sys
 import time
 import unicodedata
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import numpy as np
@@ -35,6 +36,10 @@ INSTRUCCIONES = {
     "del_tema": "Instruct: Given a question, retrieve the articles of the Peruvian public procurement law "
                 "that answer it\nQuery: ",
 }
+REFORMULAR = (
+    "Eres experto en la Ley General de Contrataciones Públicas del Perú (Ley 32069) y su Reglamento. Reescribe la pregunta "
+    "con los términos que usaría esa norma, en una sola frase de hasta 25 palabras. No la respondas. "
+    "Devuelve solo la frase.")
 VACIAS = set("""a al ante con como cual cuales cuando cuanta cuantas cuanto cuantos de del desde donde el ella en entre es
 esta este ha hay la las le les lo los me mi mis no nos o para pero por porque que quien se si sin sobre son su sus te tu un
 una uno y ya yo""".split())
@@ -123,8 +128,8 @@ def vectores(textos, pedir, cache=CACHE):
 
 
 def medir(puestos):
-    """puestos: lugar del primer articulo correcto en cada pregunta (1 es el mejor)."""
-    return {"entre_los_5_primeros": sum(p <= 5 for p in puestos), "preguntas": len(puestos),
+    """puestos: lugar del primer articulo correcto en cada pregunta (1 es el mejor). Cuenta articulos distintos."""
+    return {**{f"entre_los_{n}_primeros": sum(p <= n for p in puestos) for n in (5, 10, 20)}, "preguntas": len(puestos),
             "mrr": round(sum(1 / p for p in puestos) / len(puestos), 3)}
 
 
@@ -133,6 +138,24 @@ def intervalo(a, b, veces=10_000):
     d = np.array([(y <= 5) - (x <= 5) for x, y in zip(a, b, strict=True)], dtype=float)
     medias = np.random.default_rng(7).choice(d, (veces, len(d))).mean(axis=1)
     return [round(100 * float(x), 1) for x in (d.mean(), *np.quantile(medias, [0.025, 0.975]))]
+
+
+def reformuladas(preguntas, buscar, lugares):
+    """Cada modelo pasa las preguntas a terminos legales. Se mide buscar con esa version y con las dos juntas."""
+    import modelo as m
+    cliente, originales, salida = m.Cliente(m.conectar()), buscar([p["pregunta"] for p in preguntas]), {}
+
+    def reescribir(modelo):
+        pedidos = [[{"role": "system", "content": REFORMULAR}, {"role": "user", "content": p["pregunta"]}]
+                   for p in preguntas]
+        return [m.texto_de(cliente.pedir(modelo, x)["mensaje"]).strip() for x in pedidos]
+    with ThreadPoolExecutor(len(m.MODELOS)) as hilos:
+        frases = dict(zip(m.MODELOS, hilos.map(reescribir, m.MODELOS), strict=True))
+    for modelo, textos in frases.items():
+        listas = buscar(textos)
+        ambas = [mezclar(a, b) for a, b in zip(originales, listas, strict=True)]
+        salida[modelo] = {"reformulada": medir(lugares(listas)), "las_dos": medir(lugares(ambas))}
+    return salida
 
 
 def main():
@@ -163,6 +186,8 @@ def main():
     segundos = {n: round(float(np.median(s)), 3) for n, s in segundos.items()}
     segundos["mezcla"] = round(sum(segundos.values()), 3)
     informe = {
+        "con_reformulacion": reformuladas(
+            preguntas, lambda x: [ordenar(claves, matriz @ v) for v in vectores(x, pedir)], lugares),
         "modelo_de_significado": MODELO, "fragmentos": len(textos),
         "resultados": {n: medir(x) | {"segundos": segundos[n]} for n, x in puestos.items()},
         "diferencia_de_acierto_contra_palabras": {

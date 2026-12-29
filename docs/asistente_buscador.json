@@ -1,24 +1,96 @@
 {
+ "con_reformulacion": {
+  "databricks-gpt-oss-20b": {
+   "reformulada": {
+    "entre_los_5_primeros": 20,
+    "entre_los_10_primeros": 24,
+    "entre_los_20_primeros": 24,
+    "preguntas": 28,
+    "mrr": 0.566
+   },
+   "las_dos": {
+    "entre_los_5_primeros": 21,
+    "entre_los_10_primeros": 25,
+    "entre_los_20_primeros": 26,
+    "preguntas": 28,
+    "mrr": 0.607
+   }
+  },
+  "databricks-gpt-oss-120b": {
+   "reformulada": {
+    "entre_los_5_primeros": 23,
+    "entre_los_10_primeros": 26,
+    "entre_los_20_primeros": 26,
+    "preguntas": 28,
+    "mrr": 0.623
+   },
+   "las_dos": {
+    "entre_los_5_primeros": 23,
+    "entre_los_10_primeros": 26,
+    "entre_los_20_primeros": 26,
+    "preguntas": 28,
+    "mrr": 0.648
+   }
+  },
+  "databricks-qwen3-next-80b-a3b-instruct": {
+   "reformulada": {
+    "entre_los_5_primeros": 23,
+    "entre_los_10_primeros": 25,
+    "entre_los_20_primeros": 26,
+    "preguntas": 28,
+    "mrr": 0.751
+   },
+   "las_dos": {
+    "entre_los_5_primeros": 25,
+    "entre_los_10_primeros": 26,
+    "entre_los_20_primeros": 26,
+    "preguntas": 28,
+    "mrr": 0.73
+   }
+  },
+  "databricks-llama-4-maverick": {
+   "reformulada": {
+    "entre_los_5_primeros": 24,
+    "entre_los_10_primeros": 24,
+    "entre_los_20_primeros": 24,
+    "preguntas": 28,
+    "mrr": 0.771
+   },
+   "las_dos": {
+    "entre_los_5_primeros": 22,
+    "entre_los_10_primeros": 25,
+    "entre_los_20_primeros": 27,
+    "preguntas": 28,
+    "mrr": 0.666
+   }
+  }
+ },
  "modelo_de_significado": "databricks-qwen3-embedding-0-6b",
  "fragmentos": 1924,
  "resultados": {
   "palabras": {
    "entre_los_5_primeros": 7,
+   "entre_los_10_primeros": 10,
+   "entre_los_20_primeros": 12,
    "preguntas": 28,
    "mrr": 0.183,
    "segundos": 0.002
   },
   "significado": {
    "entre_los_5_primeros": 21,
+   "entre_los_10_primeros": 22,
+   "entre_los_20_primeros": 25,
    "preguntas": 28,
    "mrr": 0.561,
-   "segundos": 0.26
+   "segundos": 0.254
   },
   "mezcla": {
    "entre_los_5_primeros": 15,
+   "entre_los_10_primeros": 18,
+   "entre_los_20_primeros": 23,
    "preguntas": 28,
    "mrr": 0.42,
-   "segundos": 0.262
+   "segundos": 0.256
   }
  },
  "diferencia_de_acierto_contra_palabras": {
@@ -36,16 +108,22 @@
  "significado_segun_la_instruccion": {
   "ninguna": {
    "entre_los_5_primeros": 21,
+   "entre_los_10_primeros": 22,
+   "entre_los_20_primeros": 25,
    "preguntas": 28,
    "mrr": 0.561
   },
   "neutra": {
    "entre_los_5_primeros": 20,
+   "entre_los_10_primeros": 23,
+   "entre_los_20_primeros": 26,
    "preguntas": 28,
    "mrr": 0.578
   },
   "del_tema": {
    "entre_los_5_primeros": 15,
+   "entre_los_10_primeros": 17,
+   "entre_los_20_primeros": 20,
    "preguntas": 28,
    "mrr": 0.427
   }
