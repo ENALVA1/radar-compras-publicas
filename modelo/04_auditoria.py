@@ -4,7 +4,6 @@ Uso:  python -I modelo/04_auditoria.py   (despues de modelo/03_convocatorias.py)
 
 De agosto a octubre de 2026 solo se mira si un campo viene lleno, nunca cuantas quedaron desiertas.
 """
-import hashlib
 import importlib
 import sys
 from pathlib import Path
@@ -190,11 +189,14 @@ def medir(con):
     orden = sorted(f, key=lambda x: x[0])  # solo por riesgo: los empates conservan el orden del codigo
     r["grupos"] = [(f"{i + 1}", len(t), 100 * sum(x[0] for x in t) / len(t), 100 * sum(x[1] for x in t) / len(t))
                    for i in range(5) for t in [orden[len(f) * i // 5:len(f) * (i + 1) // 5]]]
-    r["reserva"] = q("""SELECT CASE WHEN dia >= DATE '2026-08-01' THEN '2 Agosto a octubre de 2026 (examen principal)'
-        ELSE '1 Antes de agosto de 2026' END, count(*) FROM convocatoria
-        WHERE estado = 'abierta' AND dia >= DATE '2025-07-01'
-        GROUP BY 1 ORDER BY 1""")
-    r["hash"] = hashlib.sha256(armar.RESERVA.read_bytes()).hexdigest()
+    examen = f"dia >= DATE '{armar.INICIO_EXAMEN}'"
+    r["examen"] = q(f"""SELECT count(*) FILTER ({examen}), count(*) FILTER ({examen} AND estado = 'abierta'),
+        count(*) FILTER (NOT {examen} AND estado = 'abierta'), max(dia)::VARCHAR FROM convocatoria
+        WHERE dia >= DATE '2025-07-01'""")[0]
+    r["hash"] = [armar.huella(ruta) for ruta in armar.RESERVAS]
+    # Un resultado se conoce el dia de publicacion o despues: los historiales anteriores al examen no pueden incluirlo
+    if q("SELECT count(*) FROM convocatoria WHERE dia_conocido < dia")[0][0]:
+        raise SystemExit("FUGA: hay resultados con fecha anterior a su publicacion.")
     return r
 
 
@@ -310,17 +312,30 @@ sus 180 días completos. Los de los primeros meses aún incluyen resultados de l
 - Para la prueba se repite el esquema: se entrena hasta el 31 de enero de 2026. La prueba se mira **una sola vez**.
 - En la prueba sigue abierto el {r["abiertas_prueba"][0]:.1f} % de las cortas y el {r["abiertas_prueba"][1]:.1f} % de las largas. Por eso las largas se informarán
   también aparte.
-- El mes no entra como variable. Julio no se usa, y de agosto a octubre solo se miró si los campos venían llenos.
+- El mes no entra como variable. Julio no se usa para comparar, y de agosto a octubre solo se miró si los campos venían llenos.
 
-**Examen final.** Quedan reservadas las convocatorias que seguían abiertas en la copia del 4 de octubre:
+## 7. Examen final
 
-{tabla(["Publicadas", "Convocatorias"], [(n[2:], x) for n, x in r["reserva"]])}
+Se predice con el modelo ya congelado y se compara con lo que muestre el portal en diciembre. Hay dos resultados:
 
-La lista está solo en la laptop. Su SHA-256 es `{r["hash"][:32]}` `{r["hash"][32:]}`, para demostrar que no
-cambia. Las antiguas se informan aparte, porque llevan meses detenidas y no representan una convocatoria nueva.
-Las del examen principal tampoco son todas las publicadas en esas fechas: faltan las que ya se habían resuelto antes del 4.
+1. **Principal, la cohorte completa:** las {r["examen"][0]:,} convocatorias publicadas del 1 de agosto al 2 de octubre, resueltas o no.
+   Es lo que el modelo promete: predecir el día de la publicación. Usar solo las que tardan daría otra tasa.
+2. **Segundo, el más limpio:** las {r["examen"][1]:,} de ese grupo que seguían abiertas en la copia del 4 de octubre. Nadie podía
+   conocer su desenlace al predecir. Sus resultados no representan a todas, porque faltan las que se resolvieron rápido.
 
-## 7. La regla simple que hay que superar
+- **Se informará cuántas siguen abiertas o se anularon en diciembre**, porque no se pueden evaluar.
+- **Nada publicado desde el 1 de agosto se usa para entrenar, validar, calibrar o elegir**, ni aporta resultados a los
+  historiales de las filas usadas para eso. El modelo que da el examen solo aprende de resultados conocidos hasta el 31 de julio.
+- El historial de una convocatoria del examen sí puede usar resultados de agosto o septiembre, si ya eran públicos antes de su
+  publicación. Es lo mismo que se sabría en la práctica.
+- **La copia del 4 de octubre ya contiene parte de los resultados de la cohorte.** No se miran hasta congelar el modelo. Las tasas
+  generales de esos meses ya se conocían por la fase 1.
+- Otras {r["examen"][2]:,} convocatorias anteriores a agosto seguían abiertas. Se informan aparte: llevan meses detenidas.
+
+Las listas están solo en la laptop, sin estados ni resultados. Su SHA-256 demuestra que no cambian:
+cohorte `{r["hash"][0][:32]}` `{r["hash"][0][32:]}`; abiertas `{r["hash"][1][:32]}` `{r["hash"][1][32:]}`.
+
+## 8. La regla simple que hay que superar
 
 Cada regla asigna a una convocatoria la tasa que tuvo su grupo en entrenamiento, o en los 180 días previos si usa historial.
 Resultados en validación ({r["validacion"][0]:,} convocatorias de {r["validacion"][1]:,} entidades; {r["base"]:.1f} % desiertas):
@@ -340,7 +355,7 @@ intervalos del 95 % por entidad, obtiene:
 
 **Lectura honesta:** la regla ordena mejor que el azar, pero por poco. El modelo puede terminar siendo solo modesto.
 
-## 8. Criterio de éxito, escrito antes de entrenar
+## 9. Criterio de éxito, escrito antes de entrenar
 
 Se usará un modelo solo si en la prueba cumple **las cuatro condiciones** frente a las reglas, aprendidas con los mismos datos:
 

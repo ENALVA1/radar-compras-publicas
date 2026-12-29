@@ -139,4 +139,20 @@ def test_las_particiones_dejan_90_dias_y_no_tocan_agosto():
     a = importlib.import_module("04_auditoria")
     fin, inicio = date.fromisoformat(a.ENTRENA[1]), date.fromisoformat(a.VALIDA[0])
     assert inicio - fin >= timedelta(days=90)
-    assert a.VALIDA[1] < a.PRUEBA[0] and a.PRUEBA[1] < "2026-08-01"
+    assert a.VALIDA[1] < a.PRUEBA[0] and a.PRUEBA[1] < armar.INICIO_EXAMEN
+
+
+def test_el_examen_no_aporta_a_los_historiales_anteriores():
+    def julio(resultado):
+        return uno(construir([proceso(1, "EXAMEN-1", "2026-08-01", resultado, aviso="2026-08-03"),
+                              proceso(2, "JULIO-1", "2026-07-31", "CONVOCADO")]), "JULIO-1", HISTORIAL)
+    assert julio("DESIERTO") == julio("CONTRATADO") == [(0, 0, 0, 0, 0)]
+
+
+def test_la_lista_del_examen_no_cambia_ni_guarda_resultados(tmp_path):
+    ruta, filtro = tmp_path / "lista.csv", f"dia >= DATE '{armar.INICIO_EXAMEN}'"
+    con = construir([proceso(1, "A-1", "2026-08-01", "DESIERTO", aviso="2026-08-20"), proceso(2, "B-1", "2026-07-31")])
+    assert armar.reservar(con, ruta, filtro)[0] == 1  # entra aunque ya este resuelta
+    assert ruta.read_text(encoding="utf-8").splitlines()[0] == "id,id_entidad,nomenclatura,dia"
+    with pytest.raises(SystemExit):
+        armar.reservar(construir([proceso(3, "C-1", "2026-08-05")]), ruta, filtro)
