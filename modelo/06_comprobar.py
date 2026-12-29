@@ -15,7 +15,7 @@ import aprender as a
 import duckdb
 import metricas as m
 import numpy as np
-from reglas import VALIDA, aprende, entre, todas
+from reglas import ENTRENA, MEJOR_AREA, MEJOR_PRECISION, VALIDA, aprende, entre, todas
 
 import config as c
 
@@ -102,6 +102,103 @@ def sin(*variables):
     return nota(a.entrenar(MODELO, AJUSTE, GRUPO, entrena)[0](valida), valida)
 
 
+def psi():
+    """Cuanto cambio cada variable entre entrenamiento y validacion. Menos de 0.10 es poco; mas de 0.25, mucho."""
+    with abrir() as con:
+        x, z = a.periodos(con)
+
+    def indice(p, q):
+        p, q = np.maximum(p, 1e-4), np.maximum(q, 1e-4)
+        return round(float(((q - p) * np.log(q / p)).sum()), 3)
+    r = {}
+    for i, n in enumerate(a.CATEGORIAS):
+        u, v = x["categorias"][:, i].astype(str), z["categorias"][:, i].astype(str)
+        r[n] = [indice(*(np.array([(d == k).mean() for k in sorted(set(u) | set(v))]) for d in (u, v))), None, None]
+    for n in (n for g in a.NUMEROS.values() for n in g):
+        cortes = np.unique(np.nanquantile(x[n], np.arange(0.1, 1, 0.1)))  # diez grupos segun entrenamiento
+        partes = [np.bincount(np.where(np.isnan(d), len(cortes) + 1, np.searchsorted(cortes, d)),
+                              minlength=len(cortes) + 2) / len(d) for d in (x[n], z[n])]  # el vacio es otro grupo
+        r[n] = [indice(*partes), round(float(np.nanmean(x[n])), 3), round(float(np.nanmean(z[n])), 3)]
+    return dict(sorted(r.items(), key=lambda f: -f[1][0]))
+
+
+def retraso():
+    """Dias desde que se publica una desierta hasta que entra al historial, por mes. Mide si depende de la copia."""
+    with abrir() as con:
+        return con.execute("""SELECT strftime(dia, '%Y-%m'), count(*), 100.0 * avg(usa_version::INT),
+                median(dia_conocido - dia) FILTER (NOT usa_version), median(dia_conocido - dia) FILTER (usa_version),
+                quantile_cont(dia_conocido - dia, 0.9) FILTER (usa_version),
+                100.0 * avg((dia_conocido - dia <= 60)::INT)
+            FROM convocatoria WHERE estado = 'desierta' AND dia BETWEEN DATE '2025-01-01' AND DATE '2026-04-30'
+            GROUP BY 1 ORDER BY 1""").fetchall()
+
+
+def causas_del_salto():
+    """Por que la tasa general de los historiales sube de entrenamiento a validacion.
+
+    El 37 % de las desiertas entra al historial con la ultima actualizacion del registro. Aqui se repite la cuenta
+    como si hubieran entrado a los 21 dias, lo normal en las que tienen aviso. Lo que se acorta el salto se debe a la fecha.
+    """
+    medir = f"""SELECT 100.0 * avg(tasa_general) FILTER ({aprende()}), 100.0 * avg(tasa_general) FILTER ({entre(VALIDA)}
+        AND estado IN ('desierta', 'con proveedor')) FROM variables"""
+    antes = "ALTER TABLE convocatoria ADD COLUMN real DATE; UPDATE convocatoria SET real = dia_conocido;"
+    pronto = """UPDATE convocatoria SET dia_conocido = least(dia_conocido, dia + 21)
+                WHERE estado = 'desierta' AND usa_version"""
+    con = mundo(antes + pronto, "UPDATE convocatoria SET dia_conocido = real")
+    with abrir() as normal:
+        return {"como_es": normal.execute(medir).fetchall()[0], "sin_retraso": con.execute(medir).fetchall()[0]}
+
+
+def por_items():
+    """Con varios items basta que uno quede desierto. Mide cuanto de la ventaja viene solo de esa definicion."""
+    with abrir() as con:
+        entrena, valida = a.periodos(con)
+        reglas = {n: np.array([x[:3] for x in f]) for n, f in todas(con).items()}
+        parcial = con.execute(f"""SELECT 100.0 * avg((d < n)::INT) FROM (SELECT count(*) AS n,
+            count(*) FILTER (i.estado = 'DESIERTO') AS d FROM convocatoria v JOIN item i ON i.ocid = v.ocid_resultado
+            WHERE v.estado = 'desierta' AND v.n_items > 1 AND {entre((ENTRENA[0], VALIDA[1]))}
+            GROUP BY v.id)""").fetchall()[0][0]
+    f = a.como_filas(a.entrenar(MODELO, AJUSTE, GRUPO, entrena)[0](valida), valida)
+    uno = valida["items"] == 0  # logaritmo de 1
+    arriba = np.argsort(-f[:, 0], kind="stable")[:len(f) // 10]
+    entidad = [e for e, u in zip(valida["entidad"], uno, strict=True) if u]
+    r = {"varios_items": int((~uno).sum()), "varios_arriba": round(100 * float((~uno)[arriba].mean()), 1),
+         "parcial": round(parcial, 1), "tasas": [round(100 * float(valida["y"][x].mean()), 1) for x in (uno, ~uno)]}
+    for n, metrica, regla in (("precision", m.precision_arriba, MEJOR_PRECISION), ("pr_auc", m.pr_auc, MEJOR_AREA)):
+        r[n] = [round(float(x), 4) for x in (metrica(f[uno]), metrica(reglas[regla][uno]),
+                                             *m.intervalo(f[uno], entidad, metrica, contra=reglas[regla][uno]))]
+    return r
+
+
+def importancia():
+    """Baraja una variable en validacion y mide cuanto PR-AUC se pierde. Promedio de 10 veces."""
+    with abrir() as con:
+        entrena, valida = a.periodos(con)
+    _, ajustado, matriz = a.entrenar(MODELO, AJUSTE, GRUPO, entrena)
+    x = matriz(valida, True).toarray()
+    nombres = matriz.nombres()[:x.shape[1] - 50]
+    lugares = {n: [i for i, k in enumerate(nombres) if k.startswith(f"{n}_") and i < x.shape[1] - 50 - len(matriz.numeros)
+                   - len(matriz.vacios)] for n in a.CATEGORIAS}
+    lugares |= {n: [i for i, k in enumerate(nombres) if k in (n, f"falta_{n}")] for n in matriz.numeros}
+    lugares["texto"] = list(range(x.shape[1] - 50, x.shape[1]))
+    grupo_b = set(a.NUMEROS["historial"])
+    lugares["GRUPO A, aviso"] = [i for n, v in lugares.items() if n not in grupo_b and n != "texto" for i in v]
+    lugares["GRUPO B, historiales"] = [i for n in grupo_b for i in lugares[n]]
+    azar = np.random.default_rng(a.SEMILLA)
+
+    def area(m_):
+        return m.pr_auc(a.como_filas(ajustado.predict_proba(m_)[:, 1], valida))
+    base, r = area(x), {}
+    for n, columnas in lugares.items():
+        caidas = []
+        for _ in range(10):
+            y = x.copy()
+            y[:, columnas] = x[azar.permutation(len(x))][:, columnas]
+            caidas.append(base - area(y))
+        r[n] = [round(float(np.mean(caidas)), 4), round(float(np.std(caidas)), 4)]
+    return dict(sorted(r.items(), key=lambda f: -f[1][0]))
+
+
 def detalle():
     """(d) Dos corridas iguales, y el resultado por partes. Tambien revisa las palabras."""
     with abrir() as con:
@@ -127,8 +224,14 @@ def detalle():
     # Las palabras se leen con la logistica, que da un peso a cada una. La lista queda en data/, fuera de git.
     _, logistica, ml = a.entrenar("Regresión logística", {"alpha": 30}, "A+B+C", entrena)
     n = len(ml.palabras.get_feature_names_out())
+    aparece = ml.palabras.transform(entrena["texto"]) > 0
+    entidades = np.array(entrena["entidad"])
     pesos = sorted(zip(ml.nombres()[-n:], logistica.coef_[0][-n:], strict=True), key=lambda x: -abs(x[1]))
-    (CARPETA / "palabras.csv").write_text("\n".join(f"{p};{w:.3f}" for p, w in pesos[:300]), encoding="utf-8")
+    lugar = {p: i for i, p in enumerate(ml.palabras.get_feature_names_out())}
+    usan = {p: aparece[:, [lugar[p]]].toarray().ravel() for p, _ in pesos[:300]}
+    (CARPETA / "palabras.csv").write_text("\n".join(
+        f"{p};{w:.3f};{len(set(entidades[usan[p]]))};{usan[p].sum()};{100 * entrena['y'][usan[p]].mean():.1f}"
+        for p, w in pesos[:300]), encoding="utf-8")  # palabra; peso; entidades; compras; % desiertas
     con_marca = np.array([bool(DESPUES.search(t.lower())) for t in entrena["texto"]])
     return {"iguales": bool((r == r2).all()), "partes": partes, "grupos": grupos, "palabras": n,
             "palabras_de_despues": [p for p, _ in pesos if DESPUES.search(p)],
@@ -139,7 +242,10 @@ def detalle():
 
 def main():
     with ProcessPoolExecutor(3) as ex:
-        tareas = {"detalle": ex.submit(detalle), "futuro": ex.submit(futuro), "barajar": ex.submit(barajar),
+        tareas = {"detalle": ex.submit(detalle), "importancia": ex.submit(importancia), "psi": ex.submit(psi),
+                  "por_items": ex.submit(por_items),
+                  "causas_del_salto": ex.submit(causas_del_salto),
+                  "retraso": ex.submit(retraso), "futuro": ex.submit(futuro), "barajar": ex.submit(barajar),
                   "peor_caso_todo": ex.submit(peor_caso, False), "peor_caso_historiales": ex.submit(peor_caso, True),
                   "sin_participantes_de_la_anterior": ex.submit(sin, "anterior_participantes")}
         r = {n: t.result() for n, t in tareas.items()}

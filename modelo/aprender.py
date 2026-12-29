@@ -25,8 +25,13 @@ PERMITIDAS = {
 }
 
 
-def suave(grupo):
-    return f"({grupo}_desiertas + {SUAVE} * tasa_general) / ({grupo}_n + {SUAVE})"
+def relativa(grupo):
+    """Tasa previa del grupo, suavizada, MENOS la tasa general del mismo dia: dice si esta por encima o por debajo.
+
+    La tasa general cambia con el tiempo (la ley de 2025 la subio). Sin restarla, el modelo confundia ese cambio con
+    mas riesgo y lo exageraba. Se decidio despues de ver la validacion y antes de abrir la prueba.
+    """
+    return f"({grupo}_desiertas + {SUAVE} * tasa_general) / ({grupo}_n + {SUAVE}) - tasa_general"
 
 
 CATEGORIAS = ("categoria", "procedimiento", "rubro", "departamento", "tipo_entidad")
@@ -34,7 +39,7 @@ CATEGORIAS = ("categoria", "procedimiento", "rubro", "departamento", "tipo_entid
 NUMEROS = {
     "aviso": {"numero": "least(numero, 4)", "items": "ln(n_items)",
               "consulta": "greatest(0, least(dias_consulta, 60))"},
-    "historial": {**{f"tasa_{g}": suave(g) for g in ("entidad", "rubro", "clase", "provincia")},
+    "historial": {**{f"tasa_{g}": relativa(g) for g in ("entidad", "rubro", "clase", "provincia")},
                   **{f"casos_{g}": f"ln(1 + {g}_n)" for g in ("entidad", "rubro", "clase", "provincia")},
                   "ganadores": "ln(1 + rubro_ganadores)", "participantes": "ln(1 + rubro_participantes)",
                   "recientes": "ln(1 + rubro_recientes)", "anterior_dias": "ln(1 + anterior_dias)",

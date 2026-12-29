@@ -12,7 +12,7 @@ AQUI = Path(__file__).resolve().parent
 sys.path[:0] = [str(AQUI), str(AQUI.parent / "src")]
 import duckdb
 import metricas as m
-from reglas import ENTRENA, PRUEBA, RESUELTA, VALIDA, aprende, entre, evaluar, todas
+from reglas import ENTRENA, MEJOR_AREA, MEJOR_PRECISION, PRUEBA, RESUELTA, VALIDA, aprende, entre, evaluar, todas
 
 import config as c
 
@@ -20,9 +20,6 @@ armar = importlib.import_module("03_convocatorias")
 TASA = f"100.0 * count(*) FILTER (estado = 'desierta') / count(*) FILTER ({RESUELTA})"
 LARGOS = "('Licitación Pública', 'Concurso Público de Servicios', 'Concurso Público para Consultoría')"
 MINIMO = 30
-# Las mejores reglas en validacion. Si dejan de serlo, el programa se detiene para revisar el documento.
-MEJOR_AREA = "Rubro, tipo de entidad y primera o posterior"
-MEJOR_PRECISION = "Procedimiento y primera o posterior"
 
 
 def tabla(cabecera, filas):
@@ -283,7 +280,8 @@ Entran en tres grupos, uno a uno, para ver cuánto aporta cada uno:
   posterior, los días desde la anterior y cuántos participantes tuvo.
 - **C. Texto:** la descripción de la compra. Se usa solo en la laptop; no se publican sus palabras.
 
-Las tasas con pocos casos se acercan a la general: (desiertas + 20 × tasa general) / (casos + 20). El identificador de la entidad no
+Las tasas con pocos casos se acercan a la general: (desiertas + 20 × tasa general) / (casos + 20). Luego se les resta la tasa
+general de ese día. Eso último se decidió después de ver la validación y antes de abrir la prueba. El identificador de la entidad no
 entra. La lista de variables está fijada en el código, y una prueba falla si aparece otra.
 
 **Los historiales solo usan resultados que ya eran públicos.** La fecha es la del último aviso de resultado. Si falta, o si
@@ -377,6 +375,18 @@ Se usará un modelo solo si en la prueba cumple **las cuatro condiciones** frent
 2. **PR-AUC:** mejor que la regla de rubro, tipo de entidad y primera o posterior; el intervalo del 95 % de la diferencia queda sobre cero.
 3. **Calibración:** entre 0.90 y 1.10 desiertas observadas por cada una esperada.
 4. **Estabilidad:** supera a la regla de procedimiento en precisión tanto en mayo como en junio.
+
+**Compras largas** (escrito después de la validación y antes de abrir la prueba). Se informan aparte de las cortas. Si en la prueba su
+calibración queda fuera de 0.80 a 1.20, o el modelo no supera ahí a la mejor regla en PR-AUC, la ficha dirá que no se use en ellas.
+
+**Las que sigan abiertas** no entran en el resultado principal. Se darán también los dos extremos, como si todas terminaran desiertas y
+como si ninguna, para mostrar cuánto podría moverse.
+
+**Varios ítems.** Basta que uno falle para contar como desierta, y las reglas no miran ese número. El resultado de las compras de un solo
+ítem se publicará junto al principal, porque es la comparación más justa.
+
+**Candado.** `modelo/08_prueba.py` guarda las huellas del código, los datos y los riesgos antes de mirar resultados. Si algo cambia, se
+niega a abrir la prueba, y escribe el resultado una sola vez.
 
 Los intervalos remuestrean entidades completas y comparan modelo y reglas en las mismas convocatorias. Los 5 puntos son una decisión
 práctica: de cada 100 convocatorias marcadas, 5 desiertas más encontradas. **Si no se cumple, se publica que la regla basta.**

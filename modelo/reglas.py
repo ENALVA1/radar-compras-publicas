@@ -28,7 +28,12 @@ REGLAS = {
 }
 
 
-def predecir(con, tablas, entrena=ENTRENA, evalua=VALIDA):
+# Las mejores en validacion: el modelo debe superar a cada una en su metrica
+MEJOR_AREA = "Rubro, tipo de entidad y primera o posterior"
+MEJOR_PRECISION = "Procedimiento y primera o posterior"
+
+
+def predecir(con, tablas, entrena=ENTRENA, evalua=VALIDA, cuales=RESUELTA):
     """Filas (riesgo, desierta, 1, entidad) de las convocatorias evaluadas, ordenadas por id."""
     base = aprende(entrena, evalua)
     general = con.execute(f"SELECT avg((estado = 'desierta')::INT) FROM variables WHERE {base}").fetchall()[0][0]
@@ -40,22 +45,22 @@ def predecir(con, tablas, entrena=ENTRENA, evalua=VALIDA):
             WHERE {base} GROUP BY ALL HAVING count(*) >= {MINIMO}) g{t} ON {igual}""")
         riesgo.append(f"g{t}.tasa")
     return con.execute(f"""SELECT coalesce({", ".join(riesgo)}, {general}), (estado = 'desierta')::INT, 1, id_entidad
-        FROM (SELECT * FROM variables WHERE {entre(evalua)} AND {RESUELTA}) v {" ".join(uniones)}
+        FROM (SELECT * FROM variables WHERE {entre(evalua)} AND {cuales}) v {" ".join(uniones)}
         ORDER BY id""").fetchall()
 
 
-def historial(con, parte, total, entrena=ENTRENA, evalua=VALIDA):
+def historial(con, parte, total, entrena=ENTRENA, evalua=VALIDA, cuales=RESUELTA):
     """Usa como riesgo la tasa previa del grupo; con menos de 10 casos, la tasa general de entrenamiento."""
     return con.execute(f"""SELECT CASE WHEN {total} >= 10 THEN {parte} / {total}
             ELSE (SELECT avg((estado = 'desierta')::INT) FROM variables WHERE {aprende(entrena, evalua)}) END,
-        (estado = 'desierta')::INT, 1, id_entidad FROM variables WHERE {entre(evalua)} AND {RESUELTA}
+        (estado = 'desierta')::INT, 1, id_entidad FROM variables WHERE {entre(evalua)} AND {cuales}
         ORDER BY id""").fetchall()
 
 
-def todas(con, entrena=ENTRENA, evalua=VALIDA):
-    r = {n: predecir(con, t, entrena, evalua) for n, t in REGLAS.items()}
-    r["Tasa previa de la entidad"] = historial(con, "entidad_desiertas", "entidad_n", entrena, evalua)
-    r["Tasa previa del rubro en la zona"] = historial(con, "rubro_desiertas", "rubro_n", entrena, evalua)
+def todas(con, entrena=ENTRENA, evalua=VALIDA, cuales=RESUELTA):
+    r = {n: predecir(con, t, entrena, evalua, cuales) for n, t in REGLAS.items()}
+    r["Tasa previa de la entidad"] = historial(con, "entidad_desiertas", "entidad_n", entrena, evalua, cuales)
+    r["Tasa previa del rubro en la zona"] = historial(con, "rubro_desiertas", "rubro_n", entrena, evalua, cuales)
     return r
 
 
