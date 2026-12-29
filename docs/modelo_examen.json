@@ -1,0 +1,581 @@
+{
+ "congelado": "17db 83a5 5cdb 513e 2fc3 267b 554a 5001 e277 40ad d2b9 cc87 aa3b 2408 4f39 c1fe",
+ "estados": {
+  "cohorte": {
+   "desierta": 2063,
+   "con proveedor": 8055,
+   "abierta": 737,
+   "anulada": 321,
+   "no aparece": 39
+  },
+  "abiertas": {
+   "desierta": 943,
+   "con proveedor": 3772,
+   "abierta": 713,
+   "anulada": 215,
+   "no aparece": 24
+  }
+ },
+ "total": {
+  "convocatorias": 10118,
+  "entidades": 1771,
+  "tasa": 0.2039,
+  "modelo": {
+   "precision": [
+    0.4695,
+    0.4196,
+    0.5283
+   ],
+   "pr_auc": [
+    0.3909,
+    0.3557,
+    0.4349
+   ],
+   "gini": [
+    0.3596,
+    0.3254,
+    0.3976
+   ],
+   "calibracion": [
+    1.0006,
+    0.9525,
+    1.0501
+   ]
+  },
+  "regla_precision": {
+   "precision": [
+    0.3505,
+    0.3034,
+    0.4005
+   ],
+   "pr_auc": [
+    0.2912,
+    0.2643,
+    0.3191
+   ],
+   "gini": [
+    0.1644,
+    0.1247,
+    0.2038
+   ],
+   "calibracion": [
+    0.9989,
+    0.9328,
+    1.066
+   ]
+  },
+  "regla_pr_auc": {
+   "precision": [
+    0.4087,
+    0.3616,
+    0.4675
+   ],
+   "pr_auc": [
+    0.3205,
+    0.2886,
+    0.356
+   ],
+   "gini": [
+    0.2125,
+    0.1795,
+    0.2465
+   ],
+   "calibracion": [
+    0.9871,
+    0.9241,
+    1.0512
+   ]
+  },
+  "dif_precision": [
+   0.1189,
+   0.0835,
+   0.154
+  ],
+  "dif_pr_auc": [
+   0.0704,
+   0.0543,
+   0.0886
+  ],
+  "mejor_regla_aqui": {
+   "precision": 0.4087,
+   "pr_auc": 0.3205
+  }
+ },
+ "un_item": {
+  "convocatorias": 9730,
+  "entidades": 1750,
+  "tasa": 0.1938,
+  "modelo": {
+   "precision": [
+    0.406,
+    0.3598,
+    0.459
+   ],
+   "pr_auc": [
+    0.33,
+    0.2905,
+    0.3732
+   ],
+   "gini": [
+    0.3289,
+    0.2896,
+    0.364
+   ],
+   "calibracion": [
+    0.9964,
+    0.9454,
+    1.0452
+   ]
+  },
+  "regla_precision": {
+   "precision": [
+    0.3273,
+    0.2866,
+    0.3637
+   ],
+   "pr_auc": [
+    0.265,
+    0.2335,
+    0.3028
+   ],
+   "gini": [
+    0.2032,
+    0.163,
+    0.2399
+   ],
+   "calibracion": [
+    0.9409,
+    0.8807,
+    0.997
+   ]
+  },
+  "regla_pr_auc": {
+   "precision": [
+    0.3054,
+    0.2631,
+    0.3516
+   ],
+   "pr_auc": [
+    0.271,
+    0.2337,
+    0.3089
+   ],
+   "gini": [
+    0.1857,
+    0.1446,
+    0.2243
+   ],
+   "calibracion": [
+    0.9378,
+    0.8822,
+    0.9924
+   ]
+  },
+  "dif_precision": [
+   0.0786,
+   0.0471,
+   0.1165
+  ],
+  "dif_pr_auc": [
+   0.059,
+   0.0429,
+   0.0779
+  ],
+  "mejor_regla_aqui": {
+   "precision": 0.3299,
+   "pr_auc": 0.2744
+  }
+ },
+ "cortas": {
+  "convocatorias": 9162,
+  "entidades": 1724,
+  "tasa": 0.2085,
+  "modelo": {
+   "precision": [
+    0.4759,
+    0.4235,
+    0.5347
+   ],
+   "pr_auc": [
+    0.3978,
+    0.3601,
+    0.439
+   ],
+   "gini": [
+    0.3583,
+    0.3214,
+    0.3949
+   ],
+   "calibracion": [
+    1.0152,
+    0.9622,
+    1.0643
+   ]
+  },
+  "regla_precision": {
+   "precision": [
+    0.3571,
+    0.3081,
+    0.4057
+   ],
+   "pr_auc": [
+    0.2964,
+    0.2689,
+    0.3238
+   ],
+   "gini": [
+    0.1647,
+    0.1288,
+    0.2027
+   ],
+   "calibracion": [
+    1.0069,
+    0.9403,
+    1.0733
+   ]
+  },
+  "regla_pr_auc": {
+   "precision": [
+    0.4219,
+    0.3689,
+    0.4744
+   ],
+   "pr_auc": [
+    0.3286,
+    0.2951,
+    0.3648
+   ],
+   "gini": [
+    0.2154,
+    0.18,
+    0.2504
+   ],
+   "calibracion": [
+    1.0034,
+    0.9404,
+    1.0638
+   ]
+  },
+  "dif_precision": [
+   0.1188,
+   0.0826,
+   0.1556
+  ],
+  "dif_pr_auc": [
+   0.0692,
+   0.0526,
+   0.087
+  ],
+  "mejor_regla_aqui": {
+   "precision": 0.4219,
+   "pr_auc": 0.3286
+  }
+ },
+ "largas": {
+  "convocatorias": 956,
+  "entidades": 436,
+  "tasa": 0.16,
+  "modelo": {
+   "precision": [
+    0.3828,
+    0.2546,
+    0.5081
+   ],
+   "pr_auc": [
+    0.3023,
+    0.2245,
+    0.3842
+   ],
+   "gini": [
+    0.3594,
+    0.2474,
+    0.4478
+   ],
+   "calibracion": [
+    0.8485,
+    0.7074,
+    0.9831
+   ]
+  },
+  "regla_precision": {
+   "precision": [
+    0.2797,
+    0.1739,
+    0.3706
+   ],
+   "pr_auc": [
+    0.2016,
+    0.1555,
+    0.255
+   ],
+   "gini": [
+    0.1227,
+    0.0272,
+    0.2122
+   ],
+   "calibracion": [
+    0.9084,
+    0.7507,
+    1.0676
+   ]
+  },
+  "regla_pr_auc": {
+   "precision": [
+    0.2758,
+    0.186,
+    0.3678
+   ],
+   "pr_auc": [
+    0.2151,
+    0.1682,
+    0.2749
+   ],
+   "gini": [
+    0.1597,
+    0.0593,
+    0.2577
+   ],
+   "calibracion": [
+    0.8206,
+    0.6791,
+    0.9594
+   ]
+  },
+  "dif_precision": [
+   0.1031,
+   0.015,
+   0.2107
+  ],
+  "dif_pr_auc": [
+   0.0872,
+   0.0339,
+   0.1426
+  ],
+  "mejor_regla_aqui": {
+   "precision": 0.2821,
+   "pr_auc": 0.2193
+  }
+ },
+ "abiertas": {
+  "convocatorias": 4715,
+  "entidades": 1245,
+  "tasa": 0.2,
+  "modelo": {
+   "precision": [
+    0.4549,
+    0.3945,
+    0.5138
+   ],
+   "pr_auc": [
+    0.3693,
+    0.3287,
+    0.4165
+   ],
+   "gini": [
+    0.344,
+    0.2974,
+    0.3933
+   ],
+   "calibracion": [
+    0.9725,
+    0.9054,
+    1.0377
+   ]
+  },
+  "regla_precision": {
+   "precision": [
+    0.3223,
+    0.2765,
+    0.3699
+   ],
+   "pr_auc": [
+    0.2693,
+    0.2424,
+    0.2962
+   ],
+   "gini": [
+    0.1419,
+    0.0977,
+    0.1884
+   ],
+   "calibracion": [
+    0.9903,
+    0.9081,
+    1.0738
+   ]
+  },
+  "regla_pr_auc": {
+   "precision": [
+    0.3722,
+    0.318,
+    0.4271
+   ],
+   "pr_auc": [
+    0.2982,
+    0.2654,
+    0.334
+   ],
+   "gini": [
+    0.1808,
+    0.1383,
+    0.2246
+   ],
+   "calibracion": [
+    0.9802,
+    0.9001,
+    1.058
+   ]
+  },
+  "dif_precision": [
+   0.1327,
+   0.0851,
+   0.1715
+  ],
+  "dif_pr_auc": [
+   0.0711,
+   0.048,
+   0.0962
+  ],
+  "mejor_regla_aqui": {
+   "precision": 0.3722,
+   "pr_auc": 0.2982
+  }
+ },
+ "abiertas_un_item": {
+  "convocatorias": 4496,
+  "entidades": 1220,
+  "tasa": 0.1904,
+  "modelo": {
+   "precision": [
+    0.3915,
+    0.3315,
+    0.4584
+   ],
+   "pr_auc": [
+    0.3232,
+    0.2799,
+    0.37
+   ],
+   "gini": [
+    0.3165,
+    0.2663,
+    0.3635
+   ],
+   "calibracion": [
+    0.9677,
+    0.9008,
+    1.0365
+   ]
+  },
+  "regla_precision": {
+   "precision": [
+    0.3031,
+    0.2502,
+    0.3576
+   ],
+   "pr_auc": [
+    0.2505,
+    0.2208,
+    0.2903
+   ],
+   "gini": [
+    0.1934,
+    0.1515,
+    0.2417
+   ],
+   "calibracion": [
+    0.9396,
+    0.8631,
+    1.0157
+   ]
+  },
+  "regla_pr_auc": {
+   "precision": [
+    0.2858,
+    0.2294,
+    0.3341
+   ],
+   "pr_auc": [
+    0.2493,
+    0.2138,
+    0.2893
+   ],
+   "gini": [
+    0.1599,
+    0.1114,
+    0.2093
+   ],
+   "calibracion": [
+    0.9242,
+    0.8551,
+    0.9966
+   ]
+  },
+  "dif_precision": [
+   0.0884,
+   0.0432,
+   0.145
+  ],
+  "dif_pr_auc": [
+   0.0739,
+   0.0528,
+   0.0965
+  ],
+  "mejor_regla_aqui": {
+   "precision": 0.3031,
+   "pr_auc": 0.2505
+  }
+ },
+ "meses": {
+  "2026-08": {
+   "modelo": 0.474,
+   "regla": 0.3601
+  },
+  "2026-09": {
+   "modelo": 0.4747,
+   "regla": 0.3315
+  }
+ },
+ "condiciones": {
+  "1. precision: 5 puntos mas y diferencia sobre cero": true,
+  "2. PR-AUC: diferencia sobre cero": true,
+  "3. calibracion entre 0.90 y 1.10": true,
+  "4. mejor precision en cada mes": true
+ },
+ "cumple": true,
+ "sirve_en_largas": true,
+ "extremos": {
+  "todas desiertas": {
+   "cohorte": {
+    "precision": 0.5403,
+    "pr_auc": 0.4449,
+    "calibracion": 1.3719,
+    "dif_precision": 0.1221,
+    "dif_pr_auc": 0.0638
+   },
+   "abiertas": {
+    "precision": 0.5753,
+    "pr_auc": 0.471,
+    "calibracion": 1.6074,
+    "dif_precision": 0.1346,
+    "dif_pr_auc": 0.0562
+   }
+  },
+  "ninguna desierta": {
+   "cohorte": {
+    "precision": 0.4155,
+    "pr_auc": 0.3425,
+    "calibracion": 0.8956,
+    "dif_precision": 0.1007,
+    "dif_pr_auc": 0.0587
+   },
+   "abiertas": {
+    "precision": 0.3635,
+    "pr_auc": 0.2942,
+    "calibracion": 0.7999,
+    "dif_precision": 0.097,
+    "dif_pr_auc": 0.0556
+   }
+  }
+ }
+}
