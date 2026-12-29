@@ -108,6 +108,18 @@ vacías.
 
 Además se informan, sin exigir un mínimo, los segundos y los tokens por pregunta.
 
+**Segunda lectura.** Escrito el 29 de diciembre de 2026, después de ver la primera lectura y antes de empezar la segunda. La primera tuvo
+señales de descuido: una respuesta vacía quedó marcada como buena y varias notas no cuadraban con la clave. La página tuvo parte de la
+culpa: pedía calificar las vacías y pasaba sola a la siguiente pregunta. Por eso Enalva hace otra, con estas reglas:
+
+- Se vuelven a calificar **todas** las respuestas, no solo las dudosas, para no elegir qué se corrige. Cambia el orden de las preguntas y
+  el de las dos respuestas. Sigue siendo a ciegas y sin ver las notas anteriores. Las vacías ya cuentan como malas y no se califican.
+- **Cuenta la segunda, salga como salga.** Las que marque como "no sé" se deciden contra el texto oficial, con el motivo escrito. No habrá
+  una tercera.
+- Se publican las dos lecturas con sus metas, cuánto coinciden entre sí y cuánto coincide cada una con el juez. Si el veredicto cambia
+  entre una y otra, se dice al comienzo de la ficha y del README.
+- Enalva no conoce los resultados ni qué notas llamaron la atención; solo sabe que una respuesta vacía quedó como buena.
+
 ## Buscador
 
 Se comparan tres, de lo simple a lo complejo: coincidencia de palabras (BM25), significado (embeddings) y la mezcla de ambos por posición (RRF).
