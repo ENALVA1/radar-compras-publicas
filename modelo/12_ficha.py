@@ -26,11 +26,11 @@ def grafico(r):
     def pct(x):
         return f"{100 * x:.0f}"
     total, uno = r["total"], r["un_item"]
-    p = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 372" width="900" height="372" role="img" '
+    p = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 394" width="900" height="394" role="img" '
          f'aria-label="De cada 100 compras marcadas quedan desiertas {pct(total["modelo"]["precision"][0])} con el modelo, '
-         f'{pct(total["regla_precision"]["precision"][0])} con la mejor regla y {pct(total["tasa"])} al azar">',
+         f'{pct(total["regla_precision"]["precision"][0])} con una regla simple y {pct(total["tasa"])} al azar">',
          '<g font-family="Segoe UI, Helvetica, Arial, sans-serif">',
-         '<rect x="0.5" y="0.5" width="899" height="371" rx="6" fill="#FFFFFF" stroke="#DDE3E5"/>']
+         '<rect x="0.5" y="0.5" width="899" height="393" rx="6" fill="#FFFFFF" stroke="#DDE3E5"/>']
 
     def letra(x, y, texto, tam=15, color=TEXTO, ancla="start", peso=400):
         p.append(f'<text x="{x}" y="{y}" font-size="{tam}" fill="{color}" text-anchor="{ancla}" '
@@ -41,7 +41,7 @@ def grafico(r):
     for x0, titulo, d in ((28, "Todas las compras", total), (478, "Solo las de un ítem", uno)):
         letra(x0, 108, titulo, 16, peso=600)
         letra(x0, 128, f"{d['convocatorias']:,} compras", 13, TENUE)
-        filas = (("Modelo", d["modelo"]["precision"], VERDE), ("Mejor regla", d["regla_precision"]["precision"], GRIS),
+        filas = (("Modelo", d["modelo"]["precision"], VERDE), ("Regla simple", d["regla_precision"]["precision"], GRIS),
                  ("Al azar", [d["tasa"]], GRIS))
         for i, (nombre, v, color) in enumerate(filas):
             y, ancho = 146 + i * 52, 5.2 * 100 * v[0]
@@ -54,7 +54,10 @@ def grafico(r):
     letra(28, 326, "Entre paréntesis, el intervalo del 95 %. Marcadas: el 10 % de mayor riesgo. "
           "Desierta: al menos un ítem sin proveedor.",
           13, TENUE)
-    letra(28, 348, "Fuente: OECE, a través de Open Contracting Partnership, CC BY 4.0. Datos transformados.", 13, TENUE)
+    vistas = [pct(d["mejor_regla_aqui"]["precision"]) for d in (total, uno)]
+    letra(28, 348, "Regla simple: la que más acertó, de once, en los meses anteriores. Vistas después, la mejor llegó a "
+          f"{vistas[0]} y a {vistas[1]}.", 13, TENUE)
+    letra(28, 370, "Fuente: OECE, a través de Open Contracting Partnership, CC BY 4.0. Datos transformados.", 13, TENUE)
     return "\n".join([*p, "</g>", "</svg>"]) + "\n"
 
 
@@ -81,12 +84,13 @@ def fila(nombre, r):
         return " a ".join(f"{veces * v:.{d}f}" for v in k[1:])
     q, g = r["modelo"], r["regla_precision"]
     return (f"| {nombre} | {r['convocatorias']:,} | **{100 * q['precision'][0]:.1f}** ({x(q['precision'], 100, 1)}) | "
-            f"{100 * g['precision'][0]:.1f} | {100 * r['tasa']:.1f} | {q['calibracion'][0]:.2f} |")
+            f"{100 * g['precision'][0]:.1f} | {100 * r['mejor_regla_aqui']['precision']:.1f} | "
+            f"{100 * r['tasa']:.1f} | {q['calibracion'][0]:.2f} |")
 
 
-CABEZA = ("| Compras | Cuántas | Desiertas por cada 100 marcadas: modelo | Mejor regla | Al azar | "
+CABEZA = ("| Compras | Cuántas | Modelo | Regla elegida antes | Mejor regla, vista después | Al azar | "
           "Observadas / esperadas |\n"
-          "|---|---|---|---|---|---|")
+          "|---|---|---|---|---|---|---|")
 
 
 def del_examen():
@@ -138,7 +142,10 @@ Sirve para decidir **qué compras revisar primero**, por ejemplo sus requisitos 
 
 Las condiciones se escribieron antes de entrenar. El modelo se congeló y la prueba de mayo y junio de 2026 se abrió **una sola vez**.
 
-![De cada 100 compras marcadas, cuántas quedan desiertas con el modelo, con la mejor regla y al azar](modelo_precision.svg)
+![De cada 100 compras marcadas, cuántas quedan desiertas con el modelo, con una regla simple y al azar](modelo_precision.svg)
+
+En la tabla, el modelo, las reglas y el azar dicen cuántas quedaron desiertas **de cada 100 marcadas**. La regla con la que se compara
+se eligió antes, con los meses anteriores. La de al lado es la que más acertó de las once en cada fila: solo se conoce después.
 
 {CABEZA}
 {fila("**Todas**", t)}
@@ -146,12 +153,12 @@ Las condiciones se escribieron antes de entrenar. El modelo se congeló y la pru
 {fila("Cortas", r["cortas"])}
 {fila("Largas", g)}
 
-**Lo bueno:** cumplió las cuatro condiciones. Encuentra {100 * t["dif_precision"][0]:.1f} desiertas más por cada 100 marcadas que la mejor regla simple
+**Lo bueno:** cumplió las cuatro condiciones. Encuentra {100 * t["dif_precision"][0]:.1f} desiertas más por cada 100 marcadas que la regla simple
 ({100 * t["dif_precision"][1]:.1f} a {100 * t["dif_precision"][2]:.1f}) y también ordena mejor toda la lista (PR-AUC de {t["modelo"]["pr_auc"][0]:.3f} frente a {t["regla_pr_auc"]["pr_auc"][0]:.3f}).
 
 **Lo malo:**
 
-- **Largas:** una regla simple ordenó mejor (PR-AUC de {g["mejor_regla_aqui"]["pr_auc"]:.3f} frente a {g["modelo"]["pr_auc"][0]:.3f}).
+- **Largas:** hubo reglas simples que marcaron igual de bien ({100 * g["mejor_regla_aqui"]["precision"]:.1f} frente a {100 * g["modelo"]["precision"][0]:.1f}) y ordenaron mejor (PR-AUC de {g["mejor_regla_aqui"]["pr_auc"]:.3f} frente a {g["modelo"]["pr_auc"][0]:.3f}).
 - **Exagera algo el riesgo:** hubo {100 * t["modelo"]["calibracion"][0]:.0f} desiertas por cada 100 que esperaba.
 - **Un solo ítem:** otra regla, distinta de la elegida de antemano, llegó a {100 * u["mejor_regla_aqui"]["precision"]:.1f} %. Frente a esa, la ventaja sería de {100 * (u["modelo"]["precision"][0] - u["mejor_regla_aqui"]["precision"]):.1f} puntos.
 - **{r["abiertas"]["total"]} compras seguían abiertas.** Según cómo terminen, ese {100 * t["modelo"]["calibracion"][0]:.0f} quedaría entre {100 * extremos[0]:.0f} y {100 * extremos[1]:.0f}, fuera de lo permitido (90 a 110) en ambos extremos.

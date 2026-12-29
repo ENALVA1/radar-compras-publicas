@@ -63,7 +63,7 @@ y [todos coincidieron](docs/diseno_tablero.md#comparación-con-duckdb). El archi
 En parte, sí. Un modelo estima ese riesgo el día en que se publica la compra, para decidir cuáles revisar primero. Se probó una sola
 vez, con 11,015 compras de mayo y junio de 2026 que no había visto:
 
-![De cada 100 compras marcadas, 43 quedan desiertas con el modelo, 36 con la mejor regla y 21 al azar](docs/modelo_precision.svg)
+![De cada 100 compras marcadas, 43 quedan desiertas con el modelo, 36 con una regla simple y 21 al azar](docs/modelo_precision.svg)
 
 - **Es una ayuda para priorizar, no un veredicto:** más de la mitad de las compras marcadas sí consigue proveedor. No califica a
   entidades, y no se publican predicciones.

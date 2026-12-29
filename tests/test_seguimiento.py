@@ -63,7 +63,7 @@ def test_monto_en_las_dos_copias(mundo, monkeypatch, tmp_path):  # noqa: F811
 def test_el_grafico_es_valido_y_las_barras_siguen_a_los_datos():
     def parte(x):
         return {"convocatorias": 1000, "tasa": x / 2, "modelo": {"precision": [x, x - 0.03, x + 0.03]},
-                "regla_precision": {"precision": [x - 0.1, x - 0.13, x - 0.07]}}
+                "regla_precision": {"precision": [x - 0.1, x - 0.13, x - 0.07]}, "mejor_regla_aqui": {"precision": x - 0.08}}
     svg = ET.fromstring(ficha.grafico({"total": parte(0.5), "un_item": parte(0.3)}))
     textos = ["".join(t.itertext()) for t in svg.iter("{http://www.w3.org/2000/svg}text")]
     assert {"50", "40", "25", "30", "20", "15", "(47 a 53)"} <= set(textos)

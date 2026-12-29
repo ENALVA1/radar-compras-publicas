@@ -24,21 +24,24 @@ Sirve para decidir **qué compras revisar primero**, por ejemplo sus requisitos 
 
 Las condiciones se escribieron antes de entrenar. El modelo se congeló y la prueba de mayo y junio de 2026 se abrió **una sola vez**.
 
-![De cada 100 compras marcadas, cuántas quedan desiertas con el modelo, con la mejor regla y al azar](modelo_precision.svg)
+![De cada 100 compras marcadas, cuántas quedan desiertas con el modelo, con una regla simple y al azar](modelo_precision.svg)
 
-| Compras | Cuántas | Desiertas por cada 100 marcadas: modelo | Mejor regla | Al azar | Observadas / esperadas |
-|---|---|---|---|---|---|
-| **Todas** | 11,015 | **42.9** (39.1 a 46.7) | 35.7 | 20.9 | 0.95 |
-| **Solo un ítem** | 10,378 | **33.9** (30.2 a 37.7) | 26.1 | 19.5 | 0.94 |
-| Cortas | 9,941 | **43.1** (39.4 a 46.7) | 36.6 | 21.1 | 0.96 |
-| Largas | 1,074 | **40.0** (27.0 a 52.5) | 24.3 | 18.2 | 0.85 |
+En la tabla, el modelo, las reglas y el azar dicen cuántas quedaron desiertas **de cada 100 marcadas**. La regla con la que se compara
+se eligió antes, con los meses anteriores. La de al lado es la que más acertó de las once en cada fila: solo se conoce después.
 
-**Lo bueno:** cumplió las cuatro condiciones. Encuentra 7.3 desiertas más por cada 100 marcadas que la mejor regla simple
+| Compras | Cuántas | Modelo | Regla elegida antes | Mejor regla, vista después | Al azar | Observadas / esperadas |
+|---|---|---|---|---|---|---|
+| **Todas** | 11,015 | **42.9** (39.1 a 46.7) | 35.7 | 35.7 | 20.9 | 0.95 |
+| **Solo un ítem** | 10,378 | **33.9** (30.2 a 37.7) | 26.1 | 29.9 | 19.5 | 0.94 |
+| Cortas | 9,941 | **43.1** (39.4 a 46.7) | 36.6 | 36.6 | 21.1 | 0.96 |
+| Largas | 1,074 | **40.0** (27.0 a 52.5) | 24.3 | 40.4 | 18.2 | 0.85 |
+
+**Lo bueno:** cumplió las cuatro condiciones. Encuentra 7.3 desiertas más por cada 100 marcadas que la regla simple
 (3.2 a 11.2) y también ordena mejor toda la lista (PR-AUC de 0.366 frente a 0.306).
 
 **Lo malo:**
 
-- **Largas:** una regla simple ordenó mejor (PR-AUC de 0.301 frente a 0.288).
+- **Largas:** hubo reglas simples que marcaron igual de bien (40.4 frente a 40.0) y ordenaron mejor (PR-AUC de 0.301 frente a 0.288).
 - **Exagera algo el riesgo:** hubo 95 desiertas por cada 100 que esperaba.
 - **Un solo ítem:** otra regla, distinta de la elegida de antemano, llegó a 29.9 %. Frente a esa, la ventaja sería de 4.0 puntos.
 - **662 compras seguían abiertas.** Según cómo terminen, ese 95 quedaría entre 89 y 115, fuera de lo permitido (90 a 110) en ambos extremos.
