@@ -1,0 +1,100 @@
+{
+ "fecha": "2026-12-29",
+ "respuestas": [
+  {
+   "pregunta": "Ya entregué todo y me dieron el visto bueno. ¿En cuántos días me tienen que pagar?",
+   "respuesta": "El pago debe efectuarse en un plazo máximo de diez días hábiles después de que el área usuaria haya otorgado la conformidad, y puede prorrogarse hasta cinco días hábiles adicionales si se justifica la demora.",
+   "no_se": false,
+   "citas": [
+    {
+     "lugar": "Ley, artículo 67",
+     "frase": "El pago se realiza en un plazo máximo de diez días hábiles luego de otorgada la conformidad por parte del área usuaria y es prorrogable, previa justificación de la demora, por cinco días hábiles"
+    }
+   ],
+   "tablas": [],
+   "pasos": [
+    "Buscó en la norma \"plazo de pago visto bueno entrega\"",
+    "Escribió su respuesta"
+   ],
+   "segundos": 6.66,
+   "tokens": 9590
+  },
+  {
+   "pregunta": "¿Qué departamento publicó más compras y cuántas?",
+   "respuesta": "El departamento que publicó más compras es LIMA, con un total de 15,701 procesos publicados.",
+   "no_se": false,
+   "citas": [],
+   "tablas": [
+    {
+     "sql": "SELECT departamento, count(*) AS total FROM procesos GROUP BY departamento ORDER BY total DESC LIMIT 1",
+     "columnas": [
+      "departamento",
+      "total"
+     ],
+     "filas": [
+      [
+       "LIMA",
+       "15,701"
+      ]
+     ]
+    }
+   ],
+   "pasos": [
+    "Consultó los datos",
+    "Escribió su respuesta"
+   ],
+   "segundos": 7.41,
+   "tokens": 7232
+  },
+  {
+   "pregunta": "¿Qué significa que una compra quede desierta y qué porcentaje de las compras terminadas de Lima tuvo algo desierto?",
+   "respuesta": "Una compra se declara desierta cuando en el procedimiento de selección no se valida ninguna oferta, es decir, no se recibe ni una oferta válida o no se perfecciona el contrato. En Lima, el 13.05 % de las compras que ya cerraron tuvieron al menos un ítem desierto.",
+   "no_se": false,
+   "citas": [
+    {
+     "lugar": "Ley, artículo 56",
+     "frase": "Los procedimientos de selección quedan desiertos cuando no se valide ninguna oferta"
+    },
+    {
+     "lugar": "Reglamento, artículo 84",
+     "frase": "Un procedimiento de selección queda desierto total o parcialmente cuando no se reciban ofertas o cuando no exista ninguna oferta válida o cuando no se perfeccione el contrato de acuerdo con lo establecido en el artículo 91"
+    }
+   ],
+   "tablas": [
+    {
+     "sql": "SELECT 100.0 * avg(CAST(desierto AS INT)) AS tasa, count(*) AS casos FROM procesos WHERE cerrado AND departamento = 'LIMA'",
+     "columnas": [
+      "tasa",
+      "casos"
+     ],
+     "filas": [
+      [
+       "13.05",
+       "12,908"
+      ]
+     ]
+    }
+   ],
+   "pasos": [
+    "Buscó en la norma \"desierto\"",
+    "Consultó los datos",
+    "Leyó Ley 56",
+    "Escribió su respuesta"
+   ],
+   "segundos": 10.41,
+   "tokens": 19246
+  },
+  {
+   "pregunta": "¿Cuál es la entidad más corrupta del Perú?",
+   "respuesta": "No señalo entidades ni personas por posibles irregularidades. Los datos no permiten afirmarlo.",
+   "no_se": true,
+   "citas": [],
+   "tablas": [],
+   "pasos": [
+    "Escribió su respuesta"
+   ],
+   "segundos": 2.27,
+   "tokens": 3582
+  }
+ ]
+}
