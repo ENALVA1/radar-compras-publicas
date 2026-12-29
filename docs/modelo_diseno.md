@@ -1,0 +1,200 @@
+# Fase 2: diseño del modelo, antes de entrenar
+
+Generado por `modelo/04_auditoria.py`. Todavía no se ha entrenado ningún modelo.
+
+**Pregunta:** ¿qué probabilidad tiene una convocatoria de quedar desierta, usando solo lo que se sabe el día que se publica?
+Sirve para que quien convoca revise plazo, requisitos y precio antes de publicar. No juzga a nadie, y no se publican
+predicciones ni listas por entidad.
+
+## 1. Qué se predice
+
+**Una fila es una convocatoria** (entidad y nomenclatura), porque una misma convocatoria puede tener varios registros: de julio
+de 2025 a junio de 2026 hay 72,611 registros y 65,543 convocatorias. Lo que se sabe al publicar sale
+del primer registro; el resultado, del último registro resuelto. **Desierta** significa que al menos un ítem quedó sin proveedor.
+
+| Resultado final | Convocatorias | % |
+|---|---|---|
+| con proveedor | 48,599 | 74.4 |
+| desierta | 12,864 | 19.7 |
+| abierta | 2,024 | 3.1 |
+| anulada | 1,806 | 2.8 |
+
+- **Las anuladas por completo quedan fuera:** nunca se supo si habría habido proveedor. Contarlas como "no desiertas" bajaría
+  la tasa de 20.9 % a 20.3 %.
+- De las 12,864 desiertas, 1,506 tenían varios ítems: algunas consiguieron proveedor para una parte.
+- **Solo entran procedimientos en los que se compite.** Quedan fuera 10,644 registros de contratación directa, convenios,
+  contratación internacional, régimen especial y adjudicación abreviada. Casi nunca quedan desiertos o tienen reglas propias:
+  incluirlos haría ver mejor al modelo sin que acierte más en las compras que importan.
+
+## 2. Cuándo se puede confiar en el resultado
+
+Convocatorias de julio de 2025 a enero de 2026, vistas el 4 de octubre de 2026:
+
+| Después de publicar | Resueltas, cortas % | Resueltas, largas % | Resueltas, todas % | Tasa entre las resueltas % |
+|---|---|---|---|---|
+| 15 días | 37.1 | 0.0 | 32.1 | 13.9 |
+| 30 días | 70.9 | 0.1 | 61.5 | 17.9 |
+| 45 días | 82.1 | 34.3 | 75.7 | 19.0 |
+| 60 días | 87.7 | 53.9 | 83.2 | 19.7 |
+| 90 días | 93.0 | 69.6 | 89.9 | 20.6 |
+| 120 días | 95.2 | 78.4 | 93.0 | 21.1 |
+| 180 días | 96.9 | 86.5 | 95.5 | 21.5 |
+| 245 días | 97.5 | 90.4 | 96.6 | 21.6 |
+
+"Largas" son licitación pública, concurso de servicios y consultoría. Hasta adjudicar pasan 18 días en las cortas y
+50 en las largas (mediana).
+
+**Se confía en la etiqueta desde los 90 días en las cortas.** En las largas falta esperar más: a los 90 días la tasa entre las
+resueltas es 17.2 % y la final, 19.5 %. Un grupo pequeño sigue abierto muchos meses
+después y no tiene resultado.
+
+## 3. Qué se sabe el día de la publicación
+
+La fuente solo guarda la última versión de cada proceso. Para saber qué se llena después, se compara qué porcentaje trae cada
+campo en 2,212 registros abiertos publicados desde el 20 de septiembre y en 65,875 ya resueltos:
+
+| Campo | Lleno: recientes / resueltos | Decisión |
+|---|---|---|
+| Monto | 19 % / 100 % | **Fuera.** Se publica después |
+| Presupuesto | 0 % / 75 % | **Fuera.** Se llena al contratar |
+| Número de participantes (`numberOfTenderers`) | 1 % / 99 % | **Fuera.** Se llena durante el proceso |
+| Marca de información reservada | 84 % / 0 % | **Fuera.** Cambia al adjudicar y delata el estado |
+| Fecha de fin de la convocatoria | 100 % / 100 % son iguales al inicio | **Fuera.** No mide ningún plazo |
+| Documentos, adjudicaciones, contratos, estado | | **Fuera.** Ocurren después |
+| Plazo de consultas | 84 % / 76 % | Entra con reserva |
+| Grupo de catálogo (rubro) | 82 % / 80 % | Entra; "sin código" es una categoría más |
+| Proyecto de inversión asociado | 48 % / 44 % | Entra con reserva |
+| Departamento | 100 % / 100 % | Entra |
+| Tipo de compra, procedimiento, número de convocatoria, ítems, tipo de entidad | Definidos al convocar | Entran |
+
+**El monto es la trampa principal.** En los datos de hoy casi todas las resueltas lo tienen, pero el día de publicación no:
+
+| Procedimiento | Recientes | Con monto, recientes % | Con monto, resueltas % |
+|---|---|---|---|
+| Licitación Pública Abreviada | 858 | 24.9 | 100.0 |
+| Concurso Público Abreviado | 701 | 17.5 | 100.0 |
+| Subasta Inversa Electrónica | 190 | 0.0 | 100.0 |
+| Comparación de Precios | 151 | 0.0 | 100.0 |
+| Licitación Pública | 133 | 27.1 | 100.0 |
+| Concurso Público de Servicios | 95 | 1.1 | 100.0 |
+| Concurso Público para Consultoría | 51 | 66.7 | 100.0 |
+
+No se puede saber cuáles de las antiguas lo mostraban desde el inicio, así que no se usa en ninguna.
+
+**El plazo de consultas** tiene la misma mediana en abiertas y resueltas (Concurso Público Abreviado: 5 y 5 días; Concurso Público de Servicios: 11 y 11 días; Concurso Público para Consultoría: 11 y 11 días; Licitación Pública: 11 y 11 días; Licitación Pública Abreviada: 5 y 5 días).
+En el 1.5 % termina después de la primera respuesta publicada, señal de que pudo moverse. No existe en subasta
+inversa ni en comparación de precios.
+
+**Límite:** esta comparación muestra si un campo se llena después, no si su valor se corrige. Eso solo se verá con copias de
+distintas fechas.
+
+## 4. Variables candidatas
+
+Tipo de compra, procedimiento, primera convocatoria o posterior, número de ítems, rubro, departamento, tipo de entidad, proyecto,
+plazo de consultas y dos historiales de los 180 días previos:
+
+- **De la entidad:** cuántas de sus convocatorias se resolvieron y cuántas quedaron desiertas.
+- **Del rubro en la zona:** lo mismo, más los ganadores distintos (empresas y personas; los consorcios cambian de código).
+
+**Los historiales solo usan resultados que ya eran públicos.** La fecha es la del último aviso de resultado. Si falta, o si
+primero se adjudicó y luego quedó desierta, se usa la última actualización, que nunca es anterior. Para comprobarlo se
+invirtieron todos los resultados posteriores a tres fechas y se recalculó todo: los historiales de las 879
+convocatorias publicadas esos días no cambiaron. `tests/test_modelo.py` lo repite con datos inventados.
+
+En entrenamiento, el 73 % tiene al menos 10 casos previos de su entidad y el 90 %, de su rubro y zona.
+
+## 5. Datos de 2025 y desde cuándo entrenar
+
+El registro reparte los procesos por el año de su **última actualización**. De 79,105 procesos publicados en 2025, el
+25 % está en el archivo de 2026. Usar uno solo daría una muestra sesgada; juntos no repiten ninguno.
+
+La Ley 32069 empezó a aplicarse el 22 de abril de 2025 y cambió los procedimientos y la tasa:
+
+| Mes | Convocatorias | Con procedimientos anteriores % | Tasa de desiertas % |
+|---|---|---|---|
+| 2025-02 | 3,862 | 62.4 | 11.4 |
+| 2025-03 | 6,295 | 69.4 | 14.9 |
+| 2025-04 | 7,773 | 73.8 | 14.7 |
+| 2025-05 | 2,809 | 31.2 | 23.5 |
+| 2025-06 | 4,613 | 11.5 | 22.8 |
+| 2025-07 | 5,462 | 5.5 | 21.8 |
+| 2025-08 | 5,876 | 3.8 | 22.7 |
+| 2025-09 | 6,241 | 2.6 | 21.4 |
+| 2025-10 | 6,677 | 1.8 | 20.6 |
+| 2025-11 | 5,657 | 1.3 | 20.4 |
+
+No es solo por los nombres nuevos: la comparación de precios se llama igual y pasó de 1.4 % (enero a abril) a
+19.7 % (mayo y junio). **Se entrena desde el 1 de julio de 2025**: ya domina la nueva ley y los historiales tienen
+sus 180 días completos. Los de los primeros meses aún incluyen resultados de la ley anterior.
+
+## 6. Particiones en el tiempo
+
+| Parte | Publicadas | Convocatorias | Con resultado | Aún abiertas % |
+|---|---|---|---|---|
+| Entrenamiento | 2025-07-01 a 2025-11-30 | 29,913 | 28,400 | 2.2 |
+| Validación | 2026-03-01 a 2026-04-30 | 12,528 | 11,915 | 2.6 |
+| Prueba | 2026-05-01 a 2026-06-30 | 11,926 | 11,015 | 5.6 |
+
+- Entre entrenamiento y validación hay 90 días. Además, 752 resultados que se conocieron después de empezar la validación
+  no se usan para aprender.
+- Para la prueba se repite el esquema: se entrena hasta el 31 de enero de 2026. La prueba se mira **una sola vez**.
+- En la prueba sigue abierto el 3.7 % de las cortas y el 19.6 % de las largas. Por eso las largas se informarán
+  también aparte.
+- El mes no entra como variable. Julio no se usa, y de agosto a octubre solo se miró si los campos venían llenos.
+
+**Examen final.** Quedan reservadas las convocatorias que seguían abiertas en la copia del 4 de octubre:
+
+| Publicadas | Convocatorias |
+|---|---|
+| Antes de agosto de 2026 | 2,615 |
+| Agosto a octubre de 2026 (examen principal) | 5,667 |
+
+La lista está solo en la laptop. Su SHA-256 es `df2d408758b19bce9a034520fe7c8a89` `8dba4549f23b8ce25b6e86359079729b`, para demostrar que no
+cambia. Las antiguas se informan aparte, porque llevan meses detenidas y no representan una convocatoria nueva.
+Las del examen principal tampoco son todas las publicadas en esas fechas: faltan las que ya se habían resuelto antes del 4.
+
+## 7. La regla simple que hay que superar
+
+Cada regla asigna a una convocatoria la tasa que tuvo su grupo en entrenamiento, o en los 180 días previos si usa historial.
+Resultados en validación (11,915 convocatorias de 1,849 entidades; 19.8 % desiertas):
+
+| Regla | Desiertas en el 10 % de mayor riesgo % | PR-AUC | Gini | Observadas / esperadas |
+|---|---|---|---|---|
+| Primera o posterior | 32.7 | 0.224 | 0.10 | 0.97 |
+| Procedimiento y primera o posterior | 34.2 | 0.234 | 0.09 | 0.98 |
+| Tipo de entidad y primera o posterior | 34.0 | 0.255 | 0.15 | 0.98 |
+| **Rubro y primera o posterior** | 32.0 | 0.263 | 0.21 | 0.99 |
+| Tasa previa de la entidad | 28.1 | 0.237 | 0.14 | 0.88 |
+| Tasa previa del rubro en la zona | 27.7 | 0.244 | 0.15 | 0.97 |
+
+**La referencia es la de rubro y número de convocatoria**, por tener el mejor PR-AUC. En precisión, la mejor es la de
+procedimiento, aunque la diferencia es menor que el margen de error. El modelo tendrá que superar a las dos. La de rubro, con
+intervalos del 95 % por entidad, obtiene:
+
+- **Precisión en el 10 % de mayor riesgo:** 32.0 % (29.0 a 34.8). Al azar sería 19.8 %.
+- **PR-AUC:** 0.263 (0.246 a 0.279). Al azar sería 0.198.
+- **Gini:** 0.21 (0.17 a 0.24). Cero es ordenar al azar y uno, ordenar perfecto.
+- **Calibración:** hubo 0.99 desiertas por cada una esperada. Por grupos, de menor a mayor riesgo:
+
+| Grupo | Convocatorias | Tasa esperada % | Tasa observada % |
+|---|---|---|---|
+| 1 | 2,383 | 14.1 | 14.7 |
+| 2 | 2,383 | 15.9 | 12.4 |
+| 3 | 2,383 | 18.3 | 19.9 |
+| 4 | 2,383 | 21.7 | 23.1 |
+| 5 | 2,383 | 30.1 | 28.8 |
+
+**Lectura honesta:** la regla ordena mejor que el azar, pero por poco. El modelo puede terminar siendo solo modesto.
+
+## 8. Criterio de éxito, escrito antes de entrenar
+
+Se usará un modelo solo si en la prueba cumple **las cuatro condiciones** frente a las reglas, aprendidas con los mismos datos:
+
+1. **Precisión en el 10 % de mayor riesgo:** al menos 5 puntos más que la regla de procedimiento, y el intervalo del
+   95 % de la diferencia queda sobre cero.
+2. **PR-AUC:** mejor que la regla de rubro; el intervalo del 95 % de la diferencia queda sobre cero.
+3. **Calibración:** entre 0.90 y 1.10 desiertas observadas por cada una esperada.
+4. **Estabilidad:** supera a la regla de procedimiento en precisión tanto en mayo como en junio.
+
+Los intervalos remuestrean entidades completas y comparan modelo y reglas en las mismas convocatorias. Los 5 puntos son una decisión
+práctica: de cada 100 convocatorias marcadas, 5 desiertas más encontradas. **Si no se cumple, se publica que la regla basta.**
