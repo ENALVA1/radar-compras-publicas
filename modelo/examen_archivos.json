@@ -1,0 +1,17 @@
+{
+ "recibidos": "2026-12-29T07:57:44+00:00",
+ "archivos": {
+  "2026-08_seace_v3_json.zip": {
+   "bytes": 11869464,
+   "sha256": "d2d4 d775 14be a212 bf6b 799c 02cb 475b 1180 73b0 b694 9756 72d5 fe0d 6a81 904a"
+  },
+  "2026-09_seace_v3_json.zip": {
+   "bytes": 13357523,
+   "sha256": "486a b9c3 32ba 0359 ed71 5bc0 ae45 d50e 16da d9f4 7de7 7677 b982 816c 43ed 6ab8"
+  },
+  "2026-10_seace_v3_json.zip": {
+   "bytes": 17059767,
+   "sha256": "5b00 c016 0aca cef7 2514 a0b3 a7c5 ddaa 3048 015c 8916 2c83 f35d 6e45 349d 00ec"
+  }
+ }
+}

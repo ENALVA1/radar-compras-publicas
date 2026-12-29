@@ -1,0 +1,60 @@
+{
+ "cohorte": 11215,
+ "aparecen": 11176,
+ "abiertas": 5667,
+ "abiertas_que_aparecen": 5643,
+ "cambio_por_dato": {
+  "categoria": [
+   0,
+   0.0
+  ],
+  "procedimiento": [
+   0,
+   0.0
+  ],
+  "rubro": [
+   0,
+   0.0
+  ],
+  "departamento": [
+   0,
+   0.0
+  ],
+  "tipo_entidad": [
+   0,
+   0.0
+  ],
+  "numero": [
+   0,
+   0.0
+  ],
+  "n_items": [
+   6,
+   0.11
+  ],
+  "dias_consulta": [
+   8,
+   0.14
+  ],
+  "provincia": [
+   0,
+   0.0
+  ],
+  "clase": [
+   1,
+   0.02
+  ],
+  "dia": [
+   3,
+   0.05
+  ],
+  "tiene_proyecto": [
+   20,
+   0.35
+  ],
+  "descripcion": [
+   1,
+   0.02
+  ]
+ }
+}
