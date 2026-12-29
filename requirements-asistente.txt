@@ -1,0 +1,2 @@
+# Fase 3: leer la norma (las pruebas no lo necesitan)
+pdfplumber==0.11.11
