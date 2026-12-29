@@ -8,8 +8,8 @@ listos para responder ese tipo de preguntas.
 |---|---|
 | Compras analizadas | 57,256 procesos y 65,455 ítems, publicados del 5 de enero al 2 de octubre de 2026 |
 | Comprobaciones sobre los datos | 57: pasan 44, hay 13 advertencias y ningún error |
-| Pruebas automáticas del código | 66, con datos inventados |
-| Herramientas | Python, SQL, PySpark, DuckDB, Databricks (Delta Lake), Power BI, pytest y GitHub Actions |
+| Pruebas automáticas del código | 132, con datos inventados |
+| Herramientas | Python, SQL, PySpark, DuckDB, Databricks (Delta Lake), scikit-learn, LightGBM, Power BI, pytest y GitHub Actions |
 
 ## Qué problema resuelve
 
@@ -57,6 +57,25 @@ con menos de 30 casos cerrados.
 
 El 28 de diciembre de 2026 se compararon 904 valores del tablero con DuckDB, sin filtros y con seis filtros distintos,
 y [todos coincidieron](docs/diseno_tablero.md#comparación-con-duckdb). El archivo está en [`powerbi/`](powerbi) y las definiciones, en el [diseño](docs/diseno_tablero.md).
+
+## ¿Se puede saber desde el primer día qué compra quedará desierta?
+
+En parte, sí. Un modelo estima ese riesgo el día en que se publica la compra, para decidir cuáles revisar primero. Se probó una sola
+vez, con 11,015 compras de mayo y junio de 2026 que no había visto:
+
+![De cada 100 compras marcadas, 43 quedan desiertas con el modelo, 36 con la mejor regla y 21 al azar](docs/modelo_precision.svg)
+
+- **Es una ayuda para priorizar, no un veredicto:** más de la mitad de las compras marcadas sí consigue proveedor. No califica a
+  entidades, y no se publican predicciones.
+- **No sirve para todo.** En las compras largas, como las licitaciones públicas, una regla simple ordenó mejor el riesgo. La ficha
+  recomienda no usarlo ahí.
+- **Se cuidó no hacer trampa.** El monto, por ejemplo, parece un gran dato, pero suele aparecer cuando la compra ya avanzó. Usarlo
+  sería leer la respuesta. El criterio se escribió antes de entrenar, y el modelo se congeló antes de abrir la prueba.
+- **Falta un examen final.** Las predicciones de 11,215 compras de agosto a octubre ya están guardadas y se compararán con lo que pasó
+  hasta diciembre.
+
+Para saber más: [ficha del modelo](docs/modelo_ficha.md), [un ejemplo con sus razones](docs/modelo_ejemplo.md),
+[seguimiento mes a mes](docs/modelo_seguimiento.md) y [diseño completo](docs/modelo_diseno.md).
 
 ## Cómo funciona
 
@@ -153,6 +172,16 @@ espacio de trabajo y `auth_type = external-browser`:
 .venv\Scripts\python -I src\08_databricks.py desplegar
 .venv\Scripts\python -I src\08_databricks.py subir
 .venv\Scripts\python -I src\10_comparar_databricks.py
+```
+
+Para repetir el modelo hay que descargar también los datos de 2025. Los programas de `modelo/` están numerados en orden; la prueba ya
+abierta no se puede volver a abrir. Con estos se preparan los datos y se repite la elección:
+
+```powershell
+.venv\Scripts\python -I modelo\01_descargar_2025.py
+.venv\Scripts\python -I modelo\02_base.py
+.venv\Scripts\python -I modelo\03_convocatorias.py
+.venv\Scripts\python -I modelo\05_elegir.py
 ```
 
 Las pruebas del código no necesitan los datos:
