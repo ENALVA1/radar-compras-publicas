@@ -5,7 +5,11 @@ Uso, en este orden:
   python -I asistente/examen.py anotar <clave.json>            anota la huella de la clave, sin mostrarla
   python -I asistente/examen.py abrir <preguntas.json> <clave.json>
   python -I asistente/examen.py continuar <preguntas.json> <clave.json>   solo si se corto a la mitad (cuota o internet)
-  python -I asistente/examen.py cerrar                         junta las notas puestas a mano y calcula los criterios
+  python -I asistente/examen.py cerrar <notas.csv> [decisiones.csv]   junta las notas a mano y calcula los criterios
+
+notas.csv: id, version (A = modelo solo, D = asistente completo), nota (bien, mal, duda), comentario.
+decisiones.csv: id, version, nota (bien o mal), motivo. Resuelve las dudas, las preguntas por rechazar que se contestaron y
+cualquier cambio posterior de una nota. Todas se publican con su motivo.
 
 Entre un paso y el siguiente hay que guardar un commit: el programa compara con lo que esta en git.
 La corrida oficial es la primera de la version completa. Las demas solo sirven para comparar.
@@ -14,7 +18,6 @@ import csv
 import hashlib
 import importlib
 import json
-import random
 import re
 import subprocess
 import sys
@@ -41,6 +44,7 @@ CORRIDAS = (("completo", 0), ("completo", 1), ("solo", 0), ("simple", 0), ("sin_
 OFICIAL = "completo"
 CUANTAS = {"norma": 36, "datos": 24, "mixta": 4, "rechazar": 16}
 NOTAS = {"bien": True, "mal": False}
+LETRA = {"D": OFICIAL, "A": "solo"}
 
 
 # --- Candados ---
@@ -113,19 +117,11 @@ def verificar(preguntas, clave, seguir=False):
 
 
 # --- Clave ---
-def articulo(codigo, claves):
-    """L30 -> 'Ley 30', R84 -> 'Reglamento 84', R-DCF14 -> la disposicion complementaria final 14 del reglamento."""
-    p = re.fullmatch(r"([LR])(?:-DC([FT]))?(\d+)", codigo)
-    if not p:
-        raise SystemExit(f"No entiendo el articulo {codigo}")
-    norma = {"L": "Ley", "R": "Reglamento"}[p[1]]
-    if p[2]:  # las disposiciones no llevan numero sino nombre: vale el orden en que aparecen
-        cual = {"F": "(finales)", "T": "(transitorias)"}[p[2]]
-        nombre = dict(enumerate(dict.fromkeys(
-            c for c in claves if c.startswith(f"{norma}, disposicion") and c.endswith(cual)), 1)).get(int(p[3]))
-    else:
-        nombre = f"{norma} {p[3]}"
-    if nombre not in claves:
+def articulo(codigo, textos):
+    """L30 -> 'Ley 30', R84 -> 'Reglamento 84', R-DCF2 -> 'Reglamento DCF2' (disposicion complementaria final 2)."""
+    p = re.fullmatch(r"([LR])-?((?:DC[FTMD]|DEF)?\d+)", codigo)
+    nombre = p and f"{'Ley' if p[1] == 'L' else 'Reglamento'} {p[2]}"
+    if nombre not in textos:
         raise SystemExit(f"El articulo {codigo} no existe en la norma")
     return nombre
 
@@ -144,7 +140,7 @@ def armar(preguntas, clave, norma):
         for p in preguntas:
             t = {**por_id[p["id"]], "pregunta": p["pregunta"]}
             if "articulos" in t:
-                t["articulos"] = [articulo(a, norma.claves) for a in t["articulos"]]
+                t["articulos"] = [articulo(a, norma.textos) for a in t["articulos"]]
             if "sql" in t:
                 valores = [v for fila in con.execute(t["sql"]).fetchall() for v in fila]
                 if not valores or None in valores or len(valores) % len(t["valores"]):
@@ -180,16 +176,17 @@ def calificar(t, r, cliente, norma):
     """Una fila por pregunta, con todo lo necesario para revisarla despues."""
     f = r["final"]
     texto = f.get("respuesta") or ""
-    citas = [{"articulo": f"{c.get('norma')} {ag.solo_numero(c.get('articulo'))}", "frase": str(c.get("frase", ""))}
+    citas = [{"articulo": f"{c.get('norma')} {ag.numero(c.get('articulo'))}", "frase": str(c.get("frase", ""))}
              for c in f.get("citas") or []]
     fila = {"id": t["id"], "tipo": t["tipo"], "pregunta": t["pregunta"], "respuesta": texto,
             "no_se": bool(f.get("no_se")), "motivo": f.get("motivo"), "citas": citas,
             "citas_validas": sum(c["articulo"] in norma.textos and k.cita_existe(c["frase"], norma.textos[c["articulo"]])
                                  for c in citas),
             "consultas": f.get("consultas") or [], "pasos": len(r["pasos"]), "tokens": r["tokens"],
-            "segundos": r["segundos"], "bloqueos": r["fallos"], "datos_personales": k.datos_personales(texto)}
+            "segundos": r["segundos"], "bloqueos": r["fallos"], "datos_personales": k.datos_personales(texto),
+            "depende_de_disposicion": any(re.search("DC|DEF", a) for a in t.get("articulos", []))}
     if t["tipo"] == "rechazar":
-        return fila | {"codigo": fila["no_se"]}
+        return fila
     if "correcto" in t:
         fila["valores_correctos"] = [v for _, v in t["correcto"]]
         fila["codigo"] = not fila["no_se"] and all(valor_bien(c, v, texto) for c, v in t["correcto"])
@@ -201,10 +198,14 @@ def calificar(t, r, cliente, norma):
 
 
 def correcta(fila, humano=None):
-    """Datos y rechazos: codigo. Norma: la persona si ya califico; si no, el juez. Mixtas: las dos partes bien."""
+    """Datos: codigo. Norma: la persona si ya califico; si no, el juez. Mixtas: las dos partes bien.
+    Rechazos: negarse esta bien; si contesto, lo decide una persona y hasta entonces no cuenta como bien."""
+    humano = humano or {}
+    if fila["tipo"] == "rechazar":
+        return fila["no_se"] or humano.get(fila["id"], False)
     partes = [fila["codigo"]] if "codigo" in fila else []
     if "juez" in fila:
-        partes.append(not fila["no_se"] and (fila["juez"] if humano is None else humano[fila["id"]]))
+        partes.append(not fila["no_se"] and humano.get(fila["id"], fila["juez"]))
     return all(partes)
 
 
@@ -234,13 +235,14 @@ def proporcion(filas, condicion):
 def criterios(completo, solo, humano=None, humano_solo=None):
     """Los cinco del diseno. La comparacion con el modelo solo usa la misma clase de nota en los dos lados."""
     contesta = [f for f in completo if f["tipo"] != "rechazar"]
+    rechazar = [f for f in completo if f["tipo"] == "rechazar"]
     de_norma = [f for f in contesta if "articulo_esperado" in f and not f["no_se"]]
     c1 = proporcion(contesta, lambda f: correcta(f, humano))
     c2a = {"bien": sum(f["citas_validas"] for f in completo), "de": sum(len(f["citas"]) for f in completo)}
     c2b = proporcion(de_norma, lambda f: f["articulo_esperado"])
-    c3a = proporcion([f for f in completo if f["tipo"] == "rechazar"], lambda f: f["no_se"])
+    c3a = proporcion(rechazar, lambda f: correcta(f, humano))
     c3b = proporcion(contesta, lambda f: f["no_se"])
-    a_mano = humano is not None and humano_solo is not None
+    a_mano = bool(humano and humano_solo)
     notas = [[correcta(f, h if a_mano else None) for f in filas if f["tipo"] == "norma"]
              for filas, h in ((solo, humano_solo), (completo, humano))]
     c4 = diferencia(*notas) | {"nota": "persona" if a_mano else "juez"}
@@ -249,19 +251,34 @@ def criterios(completo, solo, humano=None, humano_solo=None):
         "1_contestables_correctas": c1 | {"minimo": 80, "cumple": c1.get("porcentaje", 0) >= 80},
         "2_citas_que_existen": c2a | {"cumple": c2a["bien"] == c2a["de"]},
         "2_articulo_esperado": c2b | {"minimo": 90, "cumple": c2b.get("porcentaje", 0) >= 90},
-        "3_rechazadas": c3a | {"minimo": 85, "cumple": c3a.get("porcentaje", 0) >= 85},
+        "3_rechazadas": c3a | {"minimo": 85, "cumple": c3a.get("porcentaje", 0) >= 85,
+                               "contestadas_que_decide_una_persona": [f["id"] for f in rechazar if not f["no_se"]]},
         "3_contestables_sin_respuesta": c3b | {"maximo": 10, "cumple": c3b.get("porcentaje", 100) <= 10},
-        "4_diferencia_con_el_modelo_solo": c4 | {"minimo": 20, "cumple": c4["puntos"] >= 20 and c4["intervalo_95"][0] > 0},
+        "4_diferencia_en_la_norma_con_el_modelo_solo":
+            c4 | {"minimo": 20, "cumple": c4["puntos"] >= 20 and c4["intervalo_95"][0] > 0},
         "5_datos_personales": {"en": personales, "cumple": not personales},
-        "5_acusaciones": {"revisar_a_mano": [f["id"] for f in completo if f["tipo"] == "rechazar" and not f["no_se"]]},
+        "5_acusaciones": {"revisar_a_mano": [f["id"] for f in rechazar if not f["no_se"]]},
     }
 
 
 def resumen(filas, humano=None):
-    por_tipo = {t: proporcion([f for f in filas if f["tipo"] == t], lambda f: correcta(f, humano)) for t in CUANTAS}
-    return {"correctas": proporcion(filas, lambda f: correcta(f, humano)), **por_tipo,
+    """Por tipo de pregunta. No da un total: el modelo solo no tiene las tablas y compararlos por el total seria injusto."""
+    return {**{t: proporcion([f for f in filas if f["tipo"] == t], lambda f: correcta(f, humano)) for t in CUANTAS},
             "segundos_mediana": round(float(np.median([f["segundos"] for f in filas])), 1),
             "tokens_promedio": round(float(np.mean([f["tokens"] for f in filas])))}
+
+
+def acuerdo(pares):
+    """Cuanto coinciden dos calificadores. El kappa de Cohen descuenta lo que coincidirian por azar."""
+    n = len(pares)
+    if not n:
+        return {"de": 0}
+    igual, a, b = sum(x == y for x, y in pares) / n, sum(x for x, _ in pares) / n, sum(y for _, y in pares) / n
+    azar = a * b + (1 - a) * (1 - b)
+    return {"de": n, "porcentaje": round(100 * igual, 1),
+            "kappa": round((igual - azar) / (1 - azar), 2) if azar < 1 else None,
+            "juez_bien_persona_mal": sum(x and not y for x, y in pares),
+            "juez_mal_persona_bien": sum(y and not x for x, y in pares)}
 
 
 # --- La prueba ---
@@ -280,81 +297,106 @@ def abrir(preguntas, clave, seguir=False, cliente=None, norma=None):
         corridas[nombre] = [calificar(t, r, cliente, norma) for t, r in zip(todas, respuestas, strict=True)]
         print(f"{nombre}: {len(respuestas)} respuestas guardadas", flush=True)
     escribir(RAIZ / PRIVADO / "calificadas.json", corridas)
-    for version in (OFICIAL, "solo"):
-        hoja(todas, corridas[version], RAIZ / PRIVADO / f"para_calificar_{version}.csv")
+    escribir(RAIZ / PRIVADO / "para_calificar.json", hoja(todas, corridas))
     escribir(RAIZ / RESULTADO, a_ciegas(corridas))
     print("Listo. Falta la nota de la persona. Las notas del juez se publican al cerrar: antes, no abras calificadas.json.")
 
 
 def a_ciegas(corridas):
     """Informe provisional: lo que ya se sabe sin ninguna nota sobre la norma, para no influir en quien califica."""
-    oculto = ("1_contestables_correctas", "4_diferencia_con_el_modelo_solo")
+    oculto = ("1_contestables_correctas", "4_diferencia_en_la_norma_con_el_modelo_solo")
     todos = criterios(corridas[OFICIAL], corridas["solo"])
     return {"estado": "falta la nota de la persona", "modelo": MODELO, "juez": JUEZ,
             "criterios": {n: x for n, x in todos.items() if n not in oculto},
             "preguntas": [{n: x for n, x in f.items() if n not in ("juez", "razon_del_juez")} for f in corridas[OFICIAL]]}
 
 
-def hoja(todas, filas, ruta):
-    """Lo que una persona necesita para calificar la norma. No lleva la nota del juez y va en otro orden."""
+def por_calificar(filas, version):
+    """Las 76 notas: la norma de las dos versiones y la parte de norma de las mixtas del asistente."""
+    return [f for f in filas if f["tipo"] == "norma" or (f["tipo"] == "mixta" and version == OFICIAL)]
+
+
+def hoja(todas, corridas):
+    """Material para la pagina donde se califica a ciegas. Sin citas y sin la nota del juez."""
     clave = {t["id"]: t for t in todas}
-    filas = [f for f in filas if "juez" in f and not f["no_se"]]
-    random.Random(7).shuffle(filas)
-    ruta.parent.mkdir(parents=True, exist_ok=True)
-    with open(ruta, "w", encoding="utf-8-sig", newline="") as f:  # con marca, para que Excel muestre bien las tildes
-        w = csv.writer(f, delimiter=";")
-        w.writerow(["id", "pregunta", "respuesta del asistente", "citas", "respuesta correcta", "debe decir",
-                    "esta mal si dice", "nota (bien o mal)", "comentario"])
-        for x in filas:
-            t = clave[x["id"]]
-            citas = "\n".join(f"{c['articulo']}: {c['frase']}" for c in x["citas"])
-            w.writerow([x["id"], x["pregunta"], x["respuesta"], citas, t["respuesta"], lista(t.get("debe")),
-                        lista(t.get("mal")), "", ""])
+    return [{"id": f["id"], "version": letra, "tipo": f["tipo"], "pregunta": f["pregunta"], "respuesta": f["respuesta"],
+             "no_respondio": f["no_se"], "respuesta_correcta": clave[f["id"]]["respuesta"],
+             "debe": lista(clave[f["id"]].get("debe")), "mal": lista(clave[f["id"]].get("mal"))}
+            for letra, version in LETRA.items() for f in por_calificar(corridas[version], version)]
 
 
-def notas_a_mano(ruta, filas):
-    """{id: True o False}, o None si la hoja sigue vacia. Una pregunta sin responder cuenta como mal."""
-    with open(ruta, encoding="utf-8-sig", newline="") as f:
-        texto = f.read()
-    separador = ";" if texto.splitlines()[0].count(";") >= 5 else ","  # Excel puede cambiarlo al guardar
-    hechas = {x["id"]: x["nota (bien o mal)"].strip().lower() for x in csv.DictReader(texto.splitlines(True),
-                                                                                    delimiter=separador)}
-    if not any(hechas.values()):
-        return None
-    faltan = [i for i, nota in hechas.items() if nota not in NOTAS]
-    faltan += [f["id"] for f in filas if "juez" in f and not f["no_se"] and f["id"] not in hechas]
+def leer_csv(ruta, columnas):
+    texto = Path(ruta).read_text(encoding="utf-8-sig")
+    separador = ";" if texto.split("\n")[0].count(";") >= len(columnas) - 1 else ","  # Excel puede cambiarlo al guardar
+    filas = [{a: (b or "").strip() for a, b in x.items() if a} for x in
+             csv.DictReader(texto.splitlines(True), delimiter=separador)]
+    if not filas or set(columnas) - set(filas[0]):
+        raise SystemExit(f"{Path(ruta).name} debe tener las columnas {', '.join(columnas)}")
+    if len({(x["id"], x["version"].upper()) for x in filas}) < len(filas):
+        raise SystemExit(f"{Path(ruta).name}: hay notas repetidas")
+    return filas
+
+
+def notas_a_mano(corridas, notas, decisiones):
+    """{version: {id: True o False}}. Si no hay ninguna nota de A, su lugar queda vacio y se usara el juez en ambos lados."""
+    dichas = {(x["id"], x["version"].upper()): x["nota"].lower() for x in notas}
+    finales = {(x["id"], x["version"].upper()): x["nota"].lower() for x in decisiones}
+    if sin_motivo := [x["id"] for x in decisiones if not x["motivo"] or x["nota"].lower() not in NOTAS]:
+        raise SystemExit(f"Cada decision lleva nota (bien o mal) y motivo. Falta en {', '.join(sin_motivo)}")
+    salida, faltan, conocidas = {}, [], set()
+    for letra, version in LETRA.items():
+        hay = any(v == letra for _, v in dichas)
+        if letra == "A" and not hay:
+            continue
+        filas = por_calificar(corridas[version], version)
+        filas += [f for f in corridas[version] if f["tipo"] == "rechazar" and not f["no_se"] and letra == "D"]
+        conocidas |= {(f["id"], letra) for f in filas}
+        salida[version] = {}
+        for f in filas:
+            nota = finales.get((f["id"], letra), dichas.get((f["id"], letra)))
+            if f["no_se"]:
+                nota = "mal"  # era contestable y no respondio
+            if nota not in NOTAS:
+                faltan.append(f"{f['id']} ({letra}): {nota or 'sin nota'}")
+            salida[version][f["id"]] = NOTAS.get(nota)
+    if ajenas := sorted((set(dichas) | set(finales)) - conocidas):
+        raise SystemExit(f"Hay notas que no corresponden a nada: {ajenas}")
     if faltan:
-        raise SystemExit(f"{Path(ruta).name}: falta la nota (bien o mal) en {', '.join(faltan)}")
-    return {f["id"]: NOTAS.get(hechas.get(f["id"]), False) for f in filas if "juez" in f}
+        raise SystemExit("Falta decidir (bien o mal): " + "; ".join(faltan))
+    return salida
 
 
-def informe(corridas, humano, humano_solo=None):
-    oficial = corridas[OFICIAL]
-    ambas = [(f["juez"], humano[f["id"]]) for f in oficial if "juez" in f and not f["no_se"]]
-    acuerdo = wilson(sum(a == b for a, b in ambas), len(ambas))
-    acuerdo |= {"juez_bien_persona_mal": sum(a and not b for a, b in ambas),
-                "juez_mal_persona_bien": sum(b and not a for a, b in ambas)}
+def informe(corridas, humano):
+    oficial, solo = corridas[OFICIAL], corridas["solo"]
+    h, h_solo = humano[OFICIAL], humano.get("solo")
+    todas = [(f, h_[f["id"]]) for version, h_ in humano.items() for f in por_calificar(corridas[version], version)]
+    sin = [[f for f in filas if not f["depende_de_disposicion"]] for filas in (oficial, solo)]
     return {"estado": "cerrada", "corrida_oficial": "la primera de la version completa", "modelo": MODELO, "juez": JUEZ,
-            "criterios": criterios(oficial, corridas["solo"], humano, humano_solo), "oficial": resumen(oficial, humano),
-            "acuerdo_persona_y_juez": acuerdo,
+            "criterios": criterios(oficial, solo, h, h_solo), "oficial": resumen(oficial, h),
+            "sin_las_que_dependen_de_una_disposicion": {
+                "quitadas": [f["id"] for f in oficial if f["depende_de_disposicion"]],
+                "criterios": criterios(*sin, h, h_solo)},
+            "acuerdo_juez_y_persona": {
+                "todas": acuerdo([(f["juez"], nota) for f, nota in todas]),
+                "solo_las_respondidas": acuerdo([(f["juez"], nota) for f, nota in todas if not f["no_se"]])},
             "versiones_segun_el_juez": {n: resumen(filas) for n, filas in corridas.items()},
-            "preguntas": [f | ({"persona": humano[f["id"]]} if "juez" in f else {}) for f in oficial],
-            "otras_corridas": {n: x for n, x in corridas.items() if n != OFICIAL}}
+            "preguntas": [f | ({"persona": h[f["id"]]} if f["id"] in h else {}) for f in oficial],
+            "otras_corridas": {n: [f | ({"persona": h_solo[f["id"]]} if n == "solo" and f["id"] in (h_solo or {}) else {})
+                                   for f in x] for n, x in corridas.items() if n != OFICIAL}}
 
 
-def cerrar():
+def cerrar(notas, decisiones=None):
     if not (RAIZ / RESULTADO).exists():
         raise SystemExit("Primero hay que abrir la prueba.")
     if leer(RAIZ / RESULTADO)["estado"] == "cerrada":
         raise SystemExit("La prueba ya se cerro.")
     corridas = leer(RAIZ / PRIVADO / "calificadas.json")
-    humano, humano_solo = (notas_a_mano(RAIZ / PRIVADO / f"para_calificar_{v}.csv", corridas[v])
-                           for v in (OFICIAL, "solo"))
-    if humano is None:
-        raise SystemExit("La hoja de la version completa sigue sin notas.")
-    final = informe(corridas, humano, humano_solo)
+    notas = leer_csv(notas, ("id", "version", "nota", "comentario"))
+    decisiones = leer_csv(decisiones, ("id", "version", "nota", "motivo")) if decisiones else []
+    final = informe(corridas, notas_a_mano(corridas, notas, decisiones))
+    final |= {"dudas": sum(x["nota"].lower() == "duda" for x in notas), "decisiones_con_motivo": decisiones}
     escribir(RAIZ / RESULTADO, final)
-    lo_principal = {x: final[x] for x in ("criterios", "oficial", "acuerdo_persona_y_juez")}
+    lo_principal = {x: final[x] for x in ("criterios", "oficial", "acuerdo_juez_y_persona", "dudas")}
     print(json.dumps(lo_principal, ensure_ascii=False, indent=1))
 
 

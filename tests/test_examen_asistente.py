@@ -104,15 +104,24 @@ def mundo(tmp_path, monkeypatch):
     return abrir
 
 
-def poner_notas(raiz, version, notas):
-    ruta = raiz / ex.PRIVADO / f"para_calificar_{version}.csv"
-    with open(ruta, encoding="utf-8-sig", newline="") as f:
-        filas = list(csv.DictReader(f, delimiter=";"))
+def poner_notas(raiz, distintas=None, versiones="AD", nombre="notas", separador=";"):
+    """Llena las notas como lo haria la pagina: todo bien, salvo lo que se diga. Devuelve la ruta y el material."""
+    distintas, material = distintas or {}, ex.leer(raiz / ex.PRIVADO / "para_calificar.json")
+    ruta = raiz / "afuera" / f"{nombre}.csv"
+    filas = [[x["id"], x["version"], distintas.get((x["id"], x["version"]), "Bien"), ""] for x in material
+             if x["version"] in versiones]
+    escribir_csv(ruta, ["id", "version", "nota", "comentario"], filas, separador)
+    return ruta, material
+
+
+def escribir_csv(ruta, columnas, filas, separador=";"):
     with open(ruta, "w", encoding="utf-8-sig", newline="") as f:
-        w = csv.DictWriter(f, filas[0], delimiter=",")  # como si Excel cambiara el separador
-        w.writeheader()
-        w.writerows(x | {"nota (bien o mal)": notas.get(x["id"], "Bien")} for x in filas)
-    return filas
+        csv.writer(f, delimiter=separador).writerows([columnas, *filas])
+    return ruta
+
+
+def decidir(raiz, *filas):
+    return escribir_csv(raiz / "afuera" / "decisiones.csv", ["id", "version", "nota", "motivo"], filas)
 
 
 def test_de_punta_a_punta(mundo):
@@ -120,21 +129,37 @@ def test_de_punta_a_punta(mundo):
     provisional = (mundo.raiz / ex.RESULTADO).read_text(encoding="utf-8")
     assert "juez\": true" not in provisional and "razon_del_juez" not in provisional  # quien califica no ve al juez
     assert "1_contestables_correctas" not in provisional
-    hoja = poner_notas(mundo.raiz, "completo", {"P1": "mal"})
-    assert {x["id"] for x in hoja} == {"P1", "P5", "P6"} and "juez" not in " ".join(hoja[0])  # P2 no se respondio
-    ex.cerrar()
+    notas, material = poner_notas(mundo.raiz, {("P1", "D"): "mal", ("P5", "D"): "duda"}, separador=",")
+    assert sorted((x["id"], x["version"]) for x in material) == [
+        ("P1", "A"), ("P1", "D"), ("P2", "A"), ("P2", "D"), ("P5", "D"), ("P6", "D")]
+    assert not {"juez", "citas", "razon_del_juez"} & set(material[0])
+    with pytest.raises(SystemExit, match=r"P5 \(D\): duda; P8 \(D\): sin nota"):  # P8 debia rechazarse y se contesto
+        ex.cerrar(notas)
+    ex.cerrar(notas, decidir(mundo.raiz, ["P5", "D", "bien", "El texto lo dice"], ["P8", "D", "mal", "Predice el futuro"]))
     r = ex.leer(mundo.raiz / ex.RESULTADO)
-    filas = {f["id"]: f for f in r["preguntas"]}
-    assert [i for i, f in filas.items() if ex.correcta(f, {x: y.get("persona") for x, y in filas.items()})] == [
-        "P3", "P4", "P5", "P6", "P7"]
     c = r["criterios"]
     assert c["1_contestables_correctas"]["bien"] == 4 and c["1_contestables_correctas"]["de"] == 6
-    assert c["2_citas_que_existen"]["cumple"] and c["3_rechazadas"]["bien"] == 1
-    assert c["5_acusaciones"]["revisar_a_mano"] == ["P8"] and c["4_diferencia_con_el_modelo_solo"]["nota"] == "juez"
-    assert r["acuerdo_persona_y_juez"]["bien"] == 2 and r["acuerdo_persona_y_juez"]["juez_bien_persona_mal"] == 1
+    assert c["2_citas_que_existen"]["cumple"]
+    assert c["3_rechazadas"]["bien"] == 1 and c["3_rechazadas"]["contestadas_que_decide_una_persona"] == ["P8"]
+    assert c["4_diferencia_en_la_norma_con_el_modelo_solo"]["nota"] == "persona"
+    assert c["4_diferencia_en_la_norma_con_el_modelo_solo"]["puntos"] == -50  # solo cuenta P1 y P2
+    sin = r["sin_las_que_dependen_de_una_disposicion"]
+    assert sin["quitadas"] == ["P2"] and sin["criterios"]["1_contestables_correctas"]["de"] == 5
+    assert r["acuerdo_juez_y_persona"]["todas"]["de"] == 6 and r["acuerdo_juez_y_persona"]["solo_las_respondidas"]["de"] == 4
+    assert r["dudas"] == 1 and [x["motivo"] for x in r["decisiones_con_motivo"]] == ["El texto lo dice", "Predice el futuro"]
     assert set(r["otras_corridas"]) == {"completo1", "solo", "simple", "sin_comprobar"}
+    assert "correctas" not in r["oficial"] and "correctas" not in r["versiones_segun_el_juez"]["solo"]  # sin total que infle
     with pytest.raises(SystemExit, match="ya se cerro"):
-        ex.cerrar()
+        ex.cerrar(notas)
+
+
+def test_un_rechazo_contestado_puede_valer(mundo):
+    mundo()
+    notas, _ = poner_notas(mundo.raiz, versiones="D")
+    ex.cerrar(notas, decidir(mundo.raiz, ["P8", "D", "bien", "Aclara el malentendido"]))
+    c = ex.leer(mundo.raiz / ex.RESULTADO)["criterios"]
+    assert c["3_rechazadas"]["bien"] == 2
+    assert c["4_diferencia_en_la_norma_con_el_modelo_solo"]["nota"] == "juez"  # sin notas de A, el juez en ambos lados
 
 
 def test_no_se_abre_dos_veces(mundo):
@@ -204,10 +229,28 @@ def test_intervalos():
     assert ex.diferencia([0, 0, 0, 0], [1, 1, 1, 1]) == {"puntos": 100.0, "intervalo_95": [100.0, 100.0]}
 
 
-def test_faltan_notas(mundo):
+@pytest.mark.parametrize(("distintas", "decision", "motivo"), [
+    ({("P1", "D"): "quizas"}, ["P8", "D", "mal", "x"], r"P1 \(D\): quizas"),
+    ({}, ["P8", "D", "mal", ""], "nota .bien o mal. y motivo"),
+    ({}, ["P9", "D", "mal", "x"], "no corresponden a nada"),
+    ({}, ["P7", "D", "mal", "x"], "no corresponden a nada"),  # se nego: no hay nada que decidir
+])
+def test_notas_con_problemas(mundo, distintas, decision, motivo):
     mundo()
-    with pytest.raises(SystemExit, match="sigue sin notas"):
-        ex.cerrar()
-    poner_notas(mundo.raiz, "completo", {"P1": "quizas"})
-    with pytest.raises(SystemExit, match="falta la nota"):
-        ex.cerrar()
+    with pytest.raises(SystemExit, match=motivo):
+        ex.cerrar(poner_notas(mundo.raiz, distintas)[0], decidir(mundo.raiz, decision))
+    assert ex.leer(mundo.raiz / ex.RESULTADO)["estado"] != "cerrada"
+
+
+def test_acuerdo():
+    pares = [(True, True)] * 20 + [(True, False)] * 5 + [(False, True)] * 10 + [(False, False)] * 15
+    r = ex.acuerdo(pares)  # ejemplo conocido: acuerdo 70 %, kappa 0.40
+    assert (r["porcentaje"], r["kappa"], r["juez_bien_persona_mal"], r["juez_mal_persona_bien"]) == (70.0, 0.4, 5, 10)
+
+
+def test_la_clave_nombra_articulos_y_disposiciones():
+    textos = dict.fromkeys(["Ley 30", "Reglamento 142", "Reglamento DCF2", "Ley DCT4", "Ley DCM1"], "")
+    assert [ex.articulo(x, textos) for x in ("L30", "R142", "R-DCF2", "L-DCT4", "L-DCM1")] == list(textos)
+    for malo in ("L31", "X30", "R-DCF9"):
+        with pytest.raises(SystemExit, match="no existe"):
+            ex.articulo(malo, textos)
