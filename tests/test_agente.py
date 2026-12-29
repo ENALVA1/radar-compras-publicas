@@ -90,6 +90,24 @@ def test_la_cita_se_copia_de_la_norma():
     assert k.cita_exacta("pagar siempre la cuota doble del mes de enero", articulo) is None
 
 
+@pytest.mark.parametrize(("respuesta", "cita", "bien"), [
+    ("La norma no establece un tope.", "La multa se calcula por día.", False),
+    ("La norma no establece un tope.", "La multa no tiene un monto máximo.", True),
+    ("No está permitido.", "Se encuentra prohibido repetir la jugada.", True),
+    ("Se puede jugar sin límite de fichas.", "Cada persona recibe fichas.", False),
+    ("Sí, dura diez días.", "Dura diez días.", True),
+])
+def test_negar_algo_necesita_una_cita_que_niegue(respuesta, cita, bien):
+    assert (k.niega_sin_respaldo(respuesta, [cita]) is None) is bien
+
+
+def test_un_no_sin_respaldo_obliga_a_buscar_otra_vez(probar):
+    niega = responder("No hay un tope de días.")
+    r, falso = probar(niega, ("buscar_norma", {"consulta": "máximo"}), responder("Dura 10 días."))
+    assert "Busca otra vez" in falso.pedidos[1][-1]["content"] and r["final"]["respuesta"] == "Dura 10 días."
+    assert probar(niega)[0]["final"]["motivo"] == "sin_respaldo"
+
+
 def test_un_pedido_mal_formado_es_un_paso_perdido(tmp_path):
     malo = {"message": '{"error":"Model output is not in expected format, adjust parameters"}'}
     r = m.Cliente(lambda modelo, cuerpo: (400, 0, malo), tmp_path).pedir(m.MODELOS[0], [])

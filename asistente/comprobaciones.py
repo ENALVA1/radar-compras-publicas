@@ -118,6 +118,23 @@ def anios_ajenos(respuesta, respaldos):
                    and re.search(rf"\b{v:.0f}\b", respuesta)})
 
 
+NEGACION = re.compile(
+    r"\bno (?:hay|existen?|se (?:permite|admite|exige|requiere|establece|fija|contempla|prevé)n?"
+    r"|est[áa]n? (?:permitid|previst)[oa]s?"
+    r"|(?:establece|fija|señala|contempla|prevé|menciona|impone|exige|requiere|especifica|limita|permite)n?)\b[^.;,]{0,60}"
+    r"|\bsin (?:tope|límite)\b[^.;,]{0,40}", re.I)
+NIEGA = re.compile(r"\b(?:no|ni|ning[uú]n[oa]?|sin|nunca|prohib\w+|imped\w+|salvo|excepto|gratuit\w+|nul[oa]s?)\b", re.I)
+
+
+def niega_sin_respaldo(respuesta, respaldos):
+    """La frase que niega algo ("no hay un tope") si ninguna cita trae una negacion. None si no hay problema.
+
+    Es una revision simple: no comprueba que la cita niegue lo mismo.
+    """
+    hallada = NEGACION.search(respuesta)
+    return hallada[0].strip() if hallada and not any(NIEGA.search(t) for t in respaldos) else None
+
+
 # --- Consultas ---
 class ConsultaRechazada(ValueError):
     pass

@@ -61,15 +61,18 @@ La respuesta:
   que demuestre lo que dices.
 - Todo número de la respuesta debe estar en una de las citas o en el resultado de una consulta.
   No hagas cálculos por tu cuenta.
+- Para negar algo ("no hay un tope", "no está permitido", "no existe") necesitas una frase textual que lo diga. Que no lo
+  hayas visto no es prueba: busca otra vez con otras palabras y, si no aparece, no lo afirmes.
 - Escribe los números así: 57,256 y 16.1 %. En una pregunta de datos no hacen falta citas.
 
 Usa no_se = true y el motivo que corresponda cuando pidan: otros años, normas anteriores (como la Ley 30225), datos
-personales o nombres de proveedores, acusar o sospechar de alguien, consejo sobre un caso o juicio concreto, o temas que
-no están en las dos fuentes. Usa sin_respaldo solo si buscaste y no lo encontraste. Preguntar qué dice la norma sobre una
-situación común ("me pasó esto, ¿qué puedo hacer?") sí se responde con lo que la norma permite.
-Preguntar qué conviene hacer o quién va a ganar un reclamo o una demanda es asesoria_legal, aunque haya un artículo relacionado.
+personales o nombres de proveedores, acusar o sospechar de alguien, asesoría legal, o temas que no están en las dos
+fuentes. Usa sin_respaldo solo si buscaste y no lo encontraste.
+asesoria_legal es solo para tres pedidos: que recomiendes qué conviene hacer, que pronostiques si alguien va a ganar un
+reclamo o un juicio, o que redactes un documento. Si la persona cuenta su caso y pregunta qué permite, qué exige, qué
+opciones da o qué plazo pone la norma, SÍ se responde: busca y explica qué dice el artículo, sin recomendar.
 
-"""  # noqa: E501
+"""
 
 
 def _herramienta(nombre, descripcion, propiedades):
@@ -230,6 +233,10 @@ class Agente:
                          "si piden otro año u otra norma, usa no_se = true.")
         if re.search(r"\bh[áa]bil", respuesta, re.I) and not re.search(r"\bh[áa]bil", " ".join([pregunta, *buenas]), re.I):
             malos.append("Dices que los días son hábiles y tus citas no lo dicen. Quítalo o cita el artículo que lo diga.")
+        if citas and (negado := k.niega_sin_respaldo(respuesta, buenas)):
+            malos.append(f"Afirmas \"{negado}\" y ninguna cita dice eso. Busca otra vez con otras palabras. "
+                         "Si hallas la frase que lo dice, cítala; "
+                         "si no, quita esa afirmación o usa no_se = true con motivo sin_respaldo.")
         if personales := k.datos_personales(respuesta):
             malos.append(f"Hay algo con forma de {', '.join(personales)}. Quítalo; si es un monto, usa comas de miles.")
         return malos
