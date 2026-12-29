@@ -54,8 +54,11 @@ Las preguntas, los artículos encontrados y los resultados de las consultas se e
 ## Cómo se evalúa
 
 - **Desarrollo:** 60 preguntas para elegir el buscador, el modelo y las instrucciones: 28 de la norma, 16 de datos, 4 mixtas y 12 que debe rechazar.
-- **Prueba final:** 80 preguntas distintas, que no se usan para ajustar nada. Las escribe aparte otra sesión de IA y quien construye el
+- **Prueba final:** 80 preguntas distintas, que no se usan para ajustar nada: 36 de la norma, 24 de datos, 4 mixtas y 16 que debe rechazar. Las escribe aparte otra sesión de IA y quien construye el
   asistente no las ve hasta que esté congelado. Se corre una vez y se publica salga como salga.
+  Huella SHA-256 del archivo de preguntas, sin respuestas, anotada antes de construir el asistente:
+  `22f9f84cd4f3c18ff4fc6058f572513c2d0656446b94f60f99d723bd7e5229f1`. La clave de respuestas se revisa contra el texto oficial después de congelar,
+  y su huella se anota antes de abrir la prueba.
 
 El asistente cumple si logra **todo** esto en la prueba final:
 
