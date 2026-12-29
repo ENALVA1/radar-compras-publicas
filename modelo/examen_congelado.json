@@ -1,0 +1,40 @@
+{
+ "codigo": {
+  "02_base.py": "9515 57cb c70c 5b48 8e16 c163 d298 1451 e929 be04 0a98 a98d ce80 0b22 9067 5f08",
+  "convocatorias.sql": "d9dd 39fe ad92 d873 a2bc 02e2 0e4f 2eac 5a7a 4ff8 d48d f39f cbcd df34 023b 0b30",
+  "historiales.sql": "1f76 bdaf e279 6d63 4f8a d9fc ac53 f1fc 1d86 56d2 4513 311e c9f6 a456 3b48 2b60",
+  "03_convocatorias.py": "ca8d b534 6ef3 a3c8 e79a 91a3 f6fc e5b6 af32 39e0 28bd 22da 16a4 0d4a b839 cfb8",
+  "reglas.py": "10a9 6955 66e9 a5a7 d1a4 6bfb ad4a 00d8 5a8a 589d 1a15 3f16 3edd 2d88 5bcb 1abc",
+  "aprender.py": "36e8 d8d3 fb45 48b0 3d42 f7d3 c9fa fce0 19b0 a069 c623 cad6 9add f9a0 1de6 2455",
+  "metricas.py": "52a9 6539 65fb c5af 981e 0452 488c 51cf 7753 5c9d f02f ef61 9393 44f1 c563 e156",
+  "elegido.json": "7345 549c a05b 5f8c d40d e2bf 1d03 947c a5da 106e d21d 58b7 7b29 22ba b237 4144",
+  "08_prueba.py": "dd22 901b b8be c510 d40d dc35 2f13 ac2a 509f eb16 80cf 3372 8d75 759d 7dae 20e0",
+  "09_examen.py": "24e5 f008 23f3 fde7 bd8d bd87 5e69 ad9c eaed 923b 1658 97f8 6ed9 cea8 a37a 6138",
+  "../src/02_bronce.py": "e9ee 0b09 08a2 8d53 869f f6a8 7fc8 0a92 8031 40eb dacd 2c68 815c 2156 d5cc faa4",
+  "../src/03_plata_oro.py": "f4b3 8d4e 8985 85db 712c 5994 c85d 826d 0303 b838 6e8d ef15 f296 7ff3 1216 5153"
+ },
+ "entrena": [
+  "2025-07-01",
+  "2026-04-30"
+ ],
+ "examen": [
+  "2026-08-01",
+  "2026-10-02"
+ ],
+ "filas_para_aprender": 49907,
+ "convocatorias": 11215,
+ "modelo": "5b56 bdd0 5756 c6a5 9ba1 7f40 e7cd 39f0 6c84 ab11 884f deab 3b34 f0a2 943b 790d",
+ "matriz_para_aprender": "d78e 9642 1d92 06bb b5b2 788c 6c48 9149 1dfa b18c a71e c483 fbf8 f0b8 43a5 cfc4",
+ "listas": {
+  "examen_cohorte.csv": "b086 6212 7600 8221 d989 1dba 3526 fb97 845b fd3b 1e80 4b94 5b06 0c31 a6d6 a9b0",
+  "examen_reservado.csv": "df2d 4087 58b1 9bce 9a03 4520 fe7c 8a89 8dba 4549 f23b 8ce2 5b6e 8635 9079 729b"
+ },
+ "predicciones": "9df3 83f4 5895 60a1 f67b 81cb c9e2 0e8a 85f9 2111 1be2 279e 2032 ff2d efe5 b007",
+ "versiones": {
+  "duckdb": "2.0.1",
+  "lightgbm": "4.7.0",
+  "numpy": "2.6.0",
+  "scikit-learn": "1.10.0",
+  "scipy": "1.18.1"
+ }
+}
