@@ -1,6 +1,6 @@
 # Fase 2: diseño del modelo, antes de entrenar
 
-Generado por `modelo/04_auditoria.py`. Todavía no se ha entrenado ningún modelo.
+Generado por `modelo/04_auditoria.py`. Se escribió antes de entrenar; el historial de cambios lo muestra.
 
 **Pregunta:** ¿qué probabilidad tiene una convocatoria de quedar desierta, usando solo lo que se sabe el día que se publica?
 Sirve para que quien convoca revise plazo, requisitos y precio antes de publicar. No juzga a nadie, y no se publican
@@ -9,7 +9,7 @@ predicciones ni listas por entidad.
 ## 1. Qué se predice
 
 **Una fila es una convocatoria** (entidad y nomenclatura), porque una misma convocatoria puede tener varios registros: de julio
-de 2025 a junio de 2026 hay 72,611 registros y 65,543 convocatorias. Lo que se sabe al publicar sale
+de 2025 a junio de 2026 hay 65,293 convocatorias, con 72,803 registros. Lo que se sabe al publicar sale
 del primer registro; el resultado, del último registro resuelto. **Desierta** significa que al menos un ítem quedó sin proveedor.
 
 | Resultado final | Convocatorias | % |
@@ -85,23 +85,58 @@ No se puede saber cuáles de las antiguas lo mostraban desde el inicio, así que
 En el 1.5 % termina después de la primera respuesta publicada, señal de que pudo moverse. No existe en subasta
 inversa ni en comparación de precios.
 
-**Límite:** esta comparación muestra si un campo se llena después, no si su valor se corrige. Eso solo se verá con copias de
-distintas fechas.
+**¿El vacío delata el resultado?** Un campo puede venir igual de lleno en promedio y aun así depender de lo que pasó. Porcentaje
+lleno en desiertas / con proveedor, publicadas de julio de 2025 a abril de 2026:
+
+| Procedimiento | Resueltas | Rubro | Proyecto | Plazo de consultas |
+|---|---|---|---|---|
+| Licitación Pública Abreviada | 16,457 | 74 / 75 | 46 / 52 | 100 / 100 |
+| Concurso Público Abreviado | 15,355 | 97 / 97 | 40 / 36 | 100 / 100 |
+| Subasta Inversa Electrónica | 6,684 | 68 / 64 | 31 / 50 | 0 / 0 |
+| Comparación de Precios | 4,717 | 59 / 59 | 49 / 51 | 0 / 0 |
+| Licitación Pública | 2,871 | 78 / 77 | 41 / 50 | 100 / 100 |
+| Concurso Público de Servicios | 2,331 | 91 / 94 | 13 / 8 | 100 / 100 |
+| Adjudicación Simplificada | 932 | 86 / 84 | 38 / 39 | 100 / 100 |
+| Concurso Público para Consultoría | 690 | 99 / 99 | 59 / 71 | 100 / 100 |
+
+El rubro y el plazo casi no difieren. **El proyecto sí**, sobre todo en la subasta inversa. Para saber si se borra al quedar
+desierta, se miraron compras convocadas dos veces, cuya primera convocatoria ya había quedado desierta:
+
+| Compras | Pares | Con proyecto, primera % | Con proyecto, segunda % | Con rubro, primera % | Con rubro, segunda % |
+|---|---|---|---|---|---|
+| Todas | 4,676 | 43.1 | 46.0 | 81.0 | 80.7 |
+| Subasta inversa | 525 | 36.4 | 40.0 | 64.8 | 64.8 |
+
+La misma compra trae casi el mismo dato antes y después, así que la diferencia es en su mayor parte real: las compras para
+proyectos quedan desiertas menos veces. El proyecto entra, y se medirá cuánto cambia el modelo sin él.
+
+**Límite:** estas comparaciones muestran si un campo se llena o se borra después, no si su valor se corrige. Eso se verá en el
+examen final, con dos copias de distintas fechas.
 
 ## 4. Variables candidatas
 
-Tipo de compra, procedimiento, primera convocatoria o posterior, número de ítems, rubro, departamento, tipo de entidad, proyecto,
-plazo de consultas y dos historiales de los 180 días previos:
+Entran en tres grupos, uno a uno, para ver cuánto aporta cada uno:
 
-- **De la entidad:** cuántas de sus convocatorias se resolvieron y cuántas quedaron desiertas.
-- **Del rubro en la zona:** lo mismo, más los ganadores distintos (empresas y personas; los consorcios cambian de código).
+- **A. Lo que dice el aviso:** tipo de compra, procedimiento, número de convocatoria, ítems, rubro, departamento, tipo de entidad,
+  proyecto y plazo de consultas.
+- **B. Historiales de los 180 días previos:** tasa de desiertas de la entidad, del rubro en el departamento, de la clase de bien o
+  servicio en el país (8 dígitos del catálogo) y de la provincia; ganadores distintos y participantes promedio del rubro en
+  el departamento. Además, cuántas convocatorias parecidas se publicaron en los 14 días previos y, si es la segunda o
+  posterior, los días desde la anterior y cuántos participantes tuvo.
+- **C. Texto:** la descripción de la compra. Se usa solo en la laptop; no se publican sus palabras.
+
+Las tasas con pocos casos se acercan a la general: (desiertas + 20 × tasa general) / (casos + 20). El identificador de la entidad no
+entra. La lista de variables está fijada en el código, y una prueba falla si aparece otra.
 
 **Los historiales solo usan resultados que ya eran públicos.** La fecha es la del último aviso de resultado. Si falta, o si
-primero se adjudicó y luego quedó desierta, se usa la última actualización, que nunca es anterior. Para comprobarlo se
-invirtieron todos los resultados posteriores a tres fechas y se recalculó todo: los historiales de las 879
+primero se adjudicó y luego quedó desierta, se usa la última actualización, que nunca es anterior: pasa en el
+37 % de las desiertas y en el 0 % de las que tienen proveedor. Por eso las desiertas entran al historial algo más tarde, y sus
+tasas salen un poco bajas. Para comprobar que no hay fuga se
+invirtieron todos los resultados posteriores a tres fechas y sus participantes, y se recalculó todo: los historiales de las 879
 convocatorias publicadas esos días no cambiaron. `tests/test_modelo.py` lo repite con datos inventados.
 
-En entrenamiento, el 73 % tiene al menos 10 casos previos de su entidad y el 90 %, de su rubro y zona.
+En entrenamiento, el 73 % tiene al menos 10 casos previos de su entidad; el 90 %, de su rubro y zona;
+el 63 %, de su clase; y el 100 %, de su provincia.
 
 ## 5. Datos de 2025 y desde cuándo entrenar
 
@@ -136,7 +171,7 @@ sus 180 días completos. Los de los primeros meses aún incluyen resultados de l
 | Prueba | 2026-05-01 a 2026-06-30 | 11,926 | 11,015 | 5.6 |
 
 - Entre entrenamiento y validación hay 90 días. Además, 752 resultados que se conocieron después de empezar la validación
-  no se usan para aprender.
+  no se usan para aprender. Quedan 27,648 filas.
 - Para la prueba se repite el esquema: se entrena hasta el 31 de enero de 2026. La prueba se mira **una sola vez**.
 - En la prueba sigue abierto el 3.7 % de las cortas y el 19.6 % de las largas. Por eso las largas se informarán
   también aparte.
@@ -160,39 +195,48 @@ Se predice con el modelo ya congelado y se compara con lo que muestre el portal 
   generales de esos meses ya se conocían por la fase 1.
 - Otras 2,615 convocatorias anteriores a agosto seguían abiertas. Se informan aparte: llevan meses detenidas.
 
+- **Se aplican las condiciones de la sección 9**, con agosto y septiembre en lugar de mayo y junio (lo publicado el 1 y 2 de octubre
+  cuenta en el total). El resultado se publica, sea cual sea.
+- **Se medirá si los datos del aviso cambian después de publicarse:** para las 5,667 abiertas se compararán las variables en
+  las dos copias y se dirá qué porcentaje cambió en cada una.
+- Al recibir los archivos de diciembre se anotará su SHA-256 antes de abrirlos.
+
 Las listas están solo en la laptop, sin estados ni resultados. Su SHA-256 demuestra que no cambian:
 cohorte `b086621276008221d9891dba3526fb97` `845bfd3b1e804b945b060c31a6d6a9b0`; abiertas `df2d408758b19bce9a034520fe7c8a89` `8dba4549f23b8ce25b6e86359079729b`.
 
 ## 8. La regla simple que hay que superar
 
 Cada regla asigna a una convocatoria la tasa que tuvo su grupo en entrenamiento, o en los 180 días previos si usa historial.
+Si un grupo de tres claves tiene menos de 30 casos, se usa la regla de rubro y primera o posterior.
 Resultados en validación (11,915 convocatorias de 1,849 entidades; 19.8 % desiertas):
 
 | Regla | Desiertas en el 10 % de mayor riesgo % | PR-AUC | Gini | Observadas / esperadas |
 |---|---|---|---|---|
 | Primera o posterior | 32.7 | 0.224 | 0.10 | 0.97 |
 | Procedimiento y primera o posterior | 34.2 | 0.234 | 0.09 | 0.98 |
-| Tipo de entidad y primera o posterior | 34.0 | 0.255 | 0.15 | 0.98 |
-| **Rubro y primera o posterior** | 32.0 | 0.263 | 0.21 | 0.99 |
+| Tipo de entidad y primera o posterior | 33.9 | 0.252 | 0.14 | 0.98 |
+| Rubro y primera o posterior | 32.0 | 0.263 | 0.21 | 0.99 |
+| Rubro, tipo de entidad y primera o posterior | 31.2 | 0.269 | 0.22 | 1.00 |
+| Rubro, procedimiento y primera o posterior | 32.4 | 0.264 | 0.20 | 0.99 |
 | Tasa previa de la entidad | 28.1 | 0.237 | 0.14 | 0.88 |
 | Tasa previa del rubro en la zona | 27.7 | 0.244 | 0.15 | 0.97 |
 
-**La referencia es la de rubro y número de convocatoria**, por tener el mejor PR-AUC. En precisión, la mejor es la de
-procedimiento, aunque la diferencia es menor que el margen de error. El modelo tendrá que superar a las dos. La de rubro, con
-intervalos del 95 % por entidad, obtiene:
+**El modelo debe superar a la mejor regla de cada métrica.** En PR-AUC es la de **rubro, tipo de entidad y primera o posterior**. En
+precisión es la de **procedimiento y primera o posterior**, con 34.2 % (31.2 a 37.0). La primera, con intervalos del
+95 % por entidad, obtiene:
 
-- **Precisión en el 10 % de mayor riesgo:** 32.0 % (29.0 a 34.8). Al azar sería 19.8 %.
-- **PR-AUC:** 0.263 (0.246 a 0.279). Al azar sería 0.198.
-- **Gini:** 0.21 (0.17 a 0.24). Cero es ordenar al azar y uno, ordenar perfecto.
-- **Calibración:** hubo 0.99 desiertas por cada una esperada. Por grupos, de menor a mayor riesgo:
+- **Precisión en el 10 % de mayor riesgo:** 31.2 % (28.1 a 34.2). Al azar sería 19.8 %.
+- **PR-AUC:** 0.269 (0.249 a 0.289). Al azar sería 0.198.
+- **Gini:** 0.22 (0.19 a 0.25). Cero es ordenar al azar y uno, ordenar perfecto.
+- **Calibración:** hubo 1.00 desiertas por cada una esperada. Por grupos, de menor a mayor riesgo:
 
 | Grupo | Convocatorias | Tasa esperada % | Tasa observada % |
 |---|---|---|---|
-| 1 | 2,383 | 14.1 | 14.7 |
-| 2 | 2,383 | 15.9 | 12.4 |
-| 3 | 2,383 | 18.3 | 19.9 |
-| 4 | 2,383 | 21.7 | 23.1 |
-| 5 | 2,383 | 30.1 | 28.8 |
+| 1 | 2,383 | 11.9 | 11.7 |
+| 2 | 2,383 | 16.4 | 14.4 |
+| 3 | 2,383 | 18.3 | 20.5 |
+| 4 | 2,383 | 21.4 | 24.0 |
+| 5 | 2,383 | 31.5 | 28.5 |
 
 **Lectura honesta:** la regla ordena mejor que el azar, pero por poco. El modelo puede terminar siendo solo modesto.
 
@@ -200,9 +244,9 @@ intervalos del 95 % por entidad, obtiene:
 
 Se usará un modelo solo si en la prueba cumple **las cuatro condiciones** frente a las reglas, aprendidas con los mismos datos:
 
-1. **Precisión en el 10 % de mayor riesgo:** al menos 5 puntos más que la regla de procedimiento, y el intervalo del
+1. **Precisión en el 10 % de mayor riesgo:** al menos 5 puntos más que la regla de procedimiento y primera o posterior, y el intervalo del
    95 % de la diferencia queda sobre cero.
-2. **PR-AUC:** mejor que la regla de rubro; el intervalo del 95 % de la diferencia queda sobre cero.
+2. **PR-AUC:** mejor que la regla de rubro, tipo de entidad y primera o posterior; el intervalo del 95 % de la diferencia queda sobre cero.
 3. **Calibración:** entre 0.90 y 1.10 desiertas observadas por cada una esperada.
 4. **Estabilidad:** supera a la regla de procedimiento en precisión tanto en mayo como en junio.
 

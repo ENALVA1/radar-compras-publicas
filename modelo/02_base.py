@@ -2,9 +2,9 @@
 
 Uso:  python -I modelo/02_base.py
 
-Crea data/modelo/base.duckdb con cuatro tablas: registro, item, documento y adjudicacion.
-No guarda nombres de personas, contactos, descripciones ni titulos de documentos. Los ganadores
-que son personas quedan con el mismo seudonimo HMAC de la fase 1.
+Crea data/modelo/base.duckdb con cinco tablas: registro, item, documento, adjudicacion y texto.
+No guarda nombres de personas ni contactos. Los ganadores que son personas quedan con el mismo seudonimo
+HMAC de la fase 1. La tabla texto tiene la descripcion de la compra tal como se publico: no sale de la laptop.
 """
 import gzip
 import importlib
@@ -34,6 +34,7 @@ ESQUEMA = {
     "documento": [("ocid", T), ("archivo", N), ("tipo", T), ("publicado", T), ("modificado", T)],
     "adjudicacion": [("ocid", T), ("archivo", N), ("fecha", T), ("id_proveedor", T), ("tipo_proveedor", T),
                      ("id_items", pa.list_(T))],
+    "texto": [("ocid", T), ("archivo", N), ("objeto", T)],
 }
 
 
@@ -57,6 +58,7 @@ def filas(d, archivo, clave):
         hora(plazo.get("endDate")), hora(consulta.get("startDate")), hora(consulta.get("endDate")), valor.get("currency"),
         valor.get("amount"), valor.get("amount_PEN"), (presupuesto.get("amount") or {}).get("amount"),
         bool(presupuesto.get("projectID")), t.get("hasTenderInformationProtectedByLaw"), t.get("numberOfTenderers"))
+    yield "texto", (ocid, archivo, t.get("description"))
     for i in t.get("items", []):
         v = i.get("totalValue") or {}
         yield "item", (ocid, archivo, str(i.get("id")), (i.get("classification") or {}).get("id"), i.get("quantity"),

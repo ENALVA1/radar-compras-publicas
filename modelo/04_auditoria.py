@@ -12,19 +12,17 @@ AQUI = Path(__file__).resolve().parent
 sys.path[:0] = [str(AQUI), str(AQUI.parent / "src")]
 import duckdb
 import metricas as m
+from reglas import ENTRENA, PRUEBA, RESUELTA, VALIDA, aprende, entre, evaluar, todas
 
 import config as c
 
 armar = importlib.import_module("03_convocatorias")
-ENTRENA, VALIDA, PRUEBA = ("2025-07-01", "2025-11-30"), ("2026-03-01", "2026-04-30"), ("2026-05-01", "2026-06-30")
-RESUELTA = "estado IN ('desierta', 'con proveedor')"
 TASA = f"100.0 * count(*) FILTER (estado = 'desierta') / count(*) FILTER ({RESUELTA})"
 LARGOS = "('Licitación Pública', 'Concurso Público de Servicios', 'Concurso Público para Consultoría')"
 MINIMO = 30
-
-
-def entre(fechas, columna="dia"):
-    return f"{columna} BETWEEN DATE '{fechas[0]}' AND DATE '{fechas[1]}'"
+# Las mejores reglas en validacion. Si dejan de serlo, el programa se detiene para revisar el documento.
+MEJOR_AREA = "Rubro, tipo de entidad y primera o posterior"
+MEJOR_PRECISION = "Procedimiento y primera o posterior"
 
 
 def tabla(cabecera, filas):
@@ -61,6 +59,22 @@ def campos_llenos(con):
     r["consulta_movida"] = con.execute("""SELECT 100.0 * avg((p.consulta_fin > f)::INT) FROM por_registro p JOIN
         (SELECT ocid, min(publicado)::TIMESTAMP AS f FROM documento WHERE tipo = 'clarifications' GROUP BY 1) USING (ocid)
         WHERE p.publicado >= TIMESTAMP '2025-07-01' AND p.consulta_fin IS NOT NULL""").fetchall()[0][0]
+    # Un campo que se borra o se llena segun el resultado lo delataria, aunque el promedio no cambie
+    r["por_resultado"] = [(p, n, *(f"{a:.0f} / {b:.0f}" for a, b in (x, y, z))) for p, n, *v in con.execute(f"""
+        SELECT procedimiento, count(*), {", ".join(f"100.0 * avg({campo}::INT) FILTER (estado = '{e}')"
+               for campo in ("rubro", "proyecto", "consulta") for e in ("desierta", "con proveedor"))}
+        FROM lleno WHERE {RESUELTA} AND publicado >= TIMESTAMP '2025-07-01' AND publicado < TIMESTAMP '2026-05-01'
+        GROUP BY 1 HAVING count(*) >= 500 ORDER BY 2 DESC""").fetchall() for x, y, z in [(v[:2], v[2:4], v[4:])]]
+    # Misma compra convocada dos veces: la primera ya quedo desierta. Si eso borrara el dato, faltaria en la primera
+    r["misma_compra"] = con.execute("""SELECT count(*),
+            100.0 * avg(a.tiene_proyecto::INT), 100.0 * avg(b.tiene_proyecto::INT),
+            100.0 * avg((a.rubro <> 'sin código')::INT), 100.0 * avg((b.rubro <> 'sin código')::INT)
+        FROM convocatoria a JOIN convocatoria b ON a.id_entidad = b.id_entidad AND a.compra = b.compra
+         AND b.numero = a.numero + 1
+        WHERE a.estado = 'desierta' AND a.dia_conocido < b.dia
+          AND b.dia BETWEEN DATE '2025-07-01' AND DATE '2026-04-30'
+        GROUP BY GROUPING SETS ((), (a.procedimiento LIKE 'Subasta%')) HAVING grouping(a.procedimiento LIKE 'Subasta%') = 1
+              OR a.procedimiento LIKE 'Subasta%' ORDER BY 1 DESC""").fetchall()
     return r
 
 
@@ -70,14 +84,15 @@ def futuro_no_influye(con, dias=("2025-09-15", "2025-12-10", "2026-04-15")):
     for dia in dias:
         antes = con.execute("SELECT * FROM variables WHERE dia = ? ORDER BY id", [dia]).fetchall()
         otra = duckdb.connect()
-        for t in ("convocatoria", "adjudicacion"):
+        for t in ("convocatoria", "adjudicacion"):  # todo lo posterior se cambia: resultado y participantes
             otra.register("t", con.sql(f"SELECT * FROM {t}").to_arrow_table())
             otra.execute(f"CREATE TABLE {t} AS SELECT * FROM t")
-        otra.execute("""UPDATE convocatoria SET estado = CASE estado WHEN 'desierta' THEN 'con proveedor' ELSE 'desierta' END
-                        WHERE dia_conocido >= ?""", [dia])
+        otra.execute("""UPDATE convocatoria
+                        SET estado = CASE estado WHEN 'desierta' THEN 'con proveedor' ELSE 'desierta' END,
+                        n_participantes = coalesce(n_participantes, 0) + 50 WHERE dia_conocido >= ?""", [dia])
         otra.execute(armar.HISTORIALES)
         nombres = [x[0] for x in otra.execute("SELECT * FROM variables LIMIT 0").description]
-        salto = {nombres.index("estado"), nombres.index("dia_conocido")}
+        salto = {nombres.index(n) for n in ("estado", "dia_conocido", "n_participantes")}  # los de la propia fila
         despues = otra.execute("SELECT * FROM variables WHERE dia = ? ORDER BY id", [dia]).fetchall()
 
         def limpio(filas, salto=salto):
@@ -89,50 +104,12 @@ def futuro_no_influye(con, dias=("2025-09-15", "2025-12-10", "2026-04-15")):
     return revisadas
 
 
-REGLAS = {
-    "Primera o posterior": ("numero > 1",),
-    "Procedimiento y primera o posterior": ("procedimiento", "numero > 1"),
-    "Tipo de entidad y primera o posterior": ("tipo_entidad", "numero > 1"),
-    "**Rubro y primera o posterior**": ("rubro", "numero > 1"),
-}
-ELEGIDA = "**Rubro y primera o posterior**"            # mejor PR-AUC
-PRECISA = "Procedimiento y primera o posterior"         # mejor precision arriba
-
-
-def predecir(con, claves):
-    """La tasa que tuvo su grupo en entrenamiento; si el grupo tiene pocos casos, la tasa general."""
-    grupo = ", ".join(f"{k} AS k{i}" for i, k in enumerate(claves))
-    union = " AND ".join(f"g.k{i} = v.k{i}" for i in range(len(claves)))
-    aprende = f"{entre(ENTRENA)} AND {RESUELTA} AND dia_conocido < DATE '{VALIDA[0]}'"
-    return con.execute(f"""
-        WITH e AS (SELECT {grupo}, (estado = 'desierta')::INT AS y FROM variables WHERE {aprende}),
-        g AS (SELECT * EXCLUDE (y), avg(y) AS tasa FROM e GROUP BY ALL HAVING count(*) >= {MINIMO}),
-        v AS (SELECT id, id_entidad, {grupo}, (estado = 'desierta')::INT AS y FROM variables
-              WHERE {entre(VALIDA)} AND {RESUELTA})
-        SELECT coalesce(g.tasa, (SELECT avg(y) FROM e)), v.y, 1, v.id_entidad FROM v LEFT JOIN g ON {union}
-        ORDER BY v.id""").fetchall()
-
-
-def historial(con, parte, total):
-    general = con.execute(f"SELECT avg((estado = 'desierta')::INT) FROM variables WHERE {entre(ENTRENA)} AND {RESUELTA} "
-                          f"AND dia_conocido < DATE '{VALIDA[0]}'").fetchall()[0][0]
-    return con.execute(f"""SELECT CASE WHEN {total} >= 10 THEN {parte} / {total} ELSE {general} END,
-        (estado = 'desierta')::INT, 1, id_entidad FROM variables WHERE {entre(VALIDA)} AND {RESUELTA}
-        ORDER BY id""").fetchall()
-
-
-def evaluar(filas):
-    f = [x[:3] for x in filas]
-    return 100 * m.precision_arriba(f), m.pr_auc(f), m.gini(f), m.calibracion(f)
-
-
 def medir(con):
     def q(sql):
         return con.execute(sql).fetchall()
     r = {"campos": campos_llenos(con), "revisadas": futuro_no_influye(con)}
     amplio = entre(("2025-07-01", PRUEBA[1]))
-    r["registros"] = q(f"""SELECT count(*), count(DISTINCT id_entidad || nomenclatura) FROM por_registro
-        WHERE {entre(('2025-07-01', PRUEBA[1]), 'publicado::DATE')}""")[0]
+    r["registros"] = q(f"SELECT sum(n_registros)::INT, count(*) FROM convocatoria WHERE {amplio}")[0]
     r["estados"] = q(f"""SELECT estado, count(*), 100.0 * count(*) / sum(count(*)) OVER () FROM convocatoria WHERE {amplio}
                          GROUP BY 1 ORDER BY 2 DESC""")
     r["tasas"] = q(f"""SELECT {TASA}, 100.0 * count(*) FILTER (estado = 'desierta') / count(*) FILTER (estado <> 'abierta'),
@@ -141,6 +118,8 @@ def medir(con):
     r["excluidos"] = q(f"""SELECT count(*) FROM registro WHERE NOT compite(procedimiento)
                            AND {entre(('2025-07-01', PRUEBA[1]), 'publicado::TIMESTAMP::DATE')}""")[0][0]
     maduras = entre(("2025-07-01", "2026-01-31"))
+    r["usa_version"] = dict(q(f"""SELECT estado, 100.0 * avg(usa_version::INT) FROM convocatoria
+        WHERE {entre((ENTRENA[0], VALIDA[1]))} AND {RESUELTA} GROUP BY 1"""))
     r["madurez"] = [(f"{n} días", *q(f"""SELECT
         100.0 * count(*) FILTER (NOT largo AND ya) / count(*) FILTER (NOT largo),
         100.0 * count(*) FILTER (largo AND ya) / count(*) FILTER (largo), 100.0 * count(*) FILTER (ya) / count(*),
@@ -170,18 +149,20 @@ def medir(con):
         100.0 * count(*) FILTER (estado = 'abierta') / count(*) FROM convocatoria WHERE {entre(f)}""")[0])
         for n, f in (("Entrenamiento", ENTRENA), ("Validación", VALIDA), ("Prueba", PRUEBA))]
     r["tarde"] = q(f"SELECT count(*) FROM convocatoria WHERE {entre(ENTRENA)} AND dia_conocido >= DATE '{VALIDA[0]}'")[0][0]
+    r["aprende"] = q(f"SELECT count(*) FROM convocatoria WHERE {aprende()}")[0][0]
     r["cobertura"] = q(f"""SELECT 100.0 * avg((entidad_n >= 10)::INT), 100.0 * avg((rubro_n >= 10)::INT),
-        100.0 * avg((rubro <> 'sin código')::INT) FROM variables WHERE {entre(ENTRENA)}""")[0]
-    candidatas = {n: predecir(con, k) for n, k in REGLAS.items()}
-    candidatas["Tasa previa de la entidad"] = historial(con, "entidad_desiertas", "entidad_n")
-    candidatas["Tasa previa del rubro en la zona"] = historial(con, "rubro_desiertas", "rubro_n")
-    r["reglas"] = [(n, f"{p:.1f}", f"{a:.3f}", f"{g:.2f}", f"{k:.2f}")
-                   for n, f in candidatas.items() for p, a, g, k in [evaluar(f)]]
-    elegida = candidatas[ELEGIDA]
-    if max(candidatas, key=lambda n: m.pr_auc([x[:3] for x in candidatas[n]])) != ELEGIDA:
-        raise SystemExit("La regla elegida ya no es la de mejor PR-AUC: revisa el documento.")
-    if max(candidatas, key=lambda n: evaluar(candidatas[n])[0]) != PRECISA:
-        raise SystemExit("Otra regla tiene ahora la mejor precision: revisa el documento.")
+        100.0 * avg((clase_n >= 10)::INT), 100.0 * avg((provincia_n >= 10)::INT)
+        FROM variables WHERE {entre(ENTRENA)}""")[0]
+    candidatas = todas(con)
+    notas = {n: evaluar(f) for n, f in candidatas.items()}
+    r["reglas"] = [(n, f"{p:.1f}", f"{a:.3f}", f"{g:.2f}", f"{k:.2f}") for n, (p, a, g, k) in notas.items()]
+    print(tabla(["regla", "precision", "pr_auc", "gini", "calibracion"], r["reglas"]))
+    if (max(notas, key=lambda n: notas[n][1]), max(notas, key=lambda n: notas[n][0])) != (MEJOR_AREA, MEJOR_PRECISION):
+        raise SystemExit("Cambiaron las mejores reglas: revisa MEJOR_AREA, MEJOR_PRECISION y el documento.")
+    elegida = candidatas[MEJOR_AREA]
+    r["precisa"] = m.intervalo([x[:3] for x in candidatas[MEJOR_PRECISION]], [x[3] for x in elegida],
+                               m.precision_arriba)
+    r["precision_mejor"] = notas[MEJOR_PRECISION][0]
     f, e = [x[:3] for x in elegida], [x[3] for x in elegida]
     r["regla"], r["base"] = evaluar(elegida), 100 * sum(x[1] for x in f) / len(f)
     r["intervalos"] = {n: m.intervalo(f, e, g) for n, g in (("p", m.precision_arriba), ("a", m.pr_auc), ("g", m.gini))}
@@ -209,7 +190,7 @@ def redactar(r):
     des_multi, des = r["tasas"][2:]
     return f"""# Fase 2: diseño del modelo, antes de entrenar
 
-Generado por `modelo/04_auditoria.py`. Todavía no se ha entrenado ningún modelo.
+Generado por `modelo/04_auditoria.py`. Se escribió antes de entrenar; el historial de cambios lo muestra.
 
 **Pregunta:** ¿qué probabilidad tiene una convocatoria de quedar desierta, usando solo lo que se sabe el día que se publica?
 Sirve para que quien convoca revise plazo, requisitos y precio antes de publicar. No juzga a nadie, y no se publican
@@ -218,7 +199,7 @@ predicciones ni listas por entidad.
 ## 1. Qué se predice
 
 **Una fila es una convocatoria** (entidad y nomenclatura), porque una misma convocatoria puede tener varios registros: de julio
-de 2025 a junio de 2026 hay {r["registros"][0]:,} registros y {r["registros"][1]:,} convocatorias. Lo que se sabe al publicar sale
+de 2025 a junio de 2026 hay {r["registros"][1]:,} convocatorias, con {r["registros"][0]:,} registros. Lo que se sabe al publicar sale
 del primer registro; el resultado, del último registro resuelto. **Desierta** significa que al menos un ítem quedó sin proveedor.
 
 {tabla(["Resultado final", "Convocatorias", "%"], r["estados"])}
@@ -272,23 +253,47 @@ No se puede saber cuáles de las antiguas lo mostraban desde el inicio, así que
 En el {k["consulta_movida"]:.1f} % termina después de la primera respuesta publicada, señal de que pudo moverse. No existe en subasta
 inversa ni en comparación de precios.
 
-**Límite:** esta comparación muestra si un campo se llena después, no si su valor se corrige. Eso solo se verá con copias de
-distintas fechas.
+**¿El vacío delata el resultado?** Un campo puede venir igual de lleno en promedio y aun así depender de lo que pasó. Porcentaje
+lleno en desiertas / con proveedor, publicadas de julio de 2025 a abril de 2026:
+
+{tabla(["Procedimiento", "Resueltas", "Rubro", "Proyecto", "Plazo de consultas"], k["por_resultado"])}
+
+El rubro y el plazo casi no difieren. **El proyecto sí**, sobre todo en la subasta inversa. Para saber si se borra al quedar
+desierta, se miraron compras convocadas dos veces, cuya primera convocatoria ya había quedado desierta:
+
+{tabla(["Compras", "Pares", "Con proyecto, primera %", "Con proyecto, segunda %", "Con rubro, primera %", "Con rubro, segunda %"],
+       [(n, *f) for n, f in zip(("Todas", "Subasta inversa"), k["misma_compra"], strict=True)])}
+
+La misma compra trae casi el mismo dato antes y después, así que la diferencia es en su mayor parte real: las compras para
+proyectos quedan desiertas menos veces. El proyecto entra, y se medirá cuánto cambia el modelo sin él.
+
+**Límite:** estas comparaciones muestran si un campo se llena o se borra después, no si su valor se corrige. Eso se verá en el
+examen final, con dos copias de distintas fechas.
 
 ## 4. Variables candidatas
 
-Tipo de compra, procedimiento, primera convocatoria o posterior, número de ítems, rubro, departamento, tipo de entidad, proyecto,
-plazo de consultas y dos historiales de los 180 días previos:
+Entran en tres grupos, uno a uno, para ver cuánto aporta cada uno:
 
-- **De la entidad:** cuántas de sus convocatorias se resolvieron y cuántas quedaron desiertas.
-- **Del rubro en la zona:** lo mismo, más los ganadores distintos (empresas y personas; los consorcios cambian de código).
+- **A. Lo que dice el aviso:** tipo de compra, procedimiento, número de convocatoria, ítems, rubro, departamento, tipo de entidad,
+  proyecto y plazo de consultas.
+- **B. Historiales de los 180 días previos:** tasa de desiertas de la entidad, del rubro en el departamento, de la clase de bien o
+  servicio en el país (8 dígitos del catálogo) y de la provincia; ganadores distintos y participantes promedio del rubro en
+  el departamento. Además, cuántas convocatorias parecidas se publicaron en los 14 días previos y, si es la segunda o
+  posterior, los días desde la anterior y cuántos participantes tuvo.
+- **C. Texto:** la descripción de la compra. Se usa solo en la laptop; no se publican sus palabras.
+
+Las tasas con pocos casos se acercan a la general: (desiertas + 20 × tasa general) / (casos + 20). El identificador de la entidad no
+entra. La lista de variables está fijada en el código, y una prueba falla si aparece otra.
 
 **Los historiales solo usan resultados que ya eran públicos.** La fecha es la del último aviso de resultado. Si falta, o si
-primero se adjudicó y luego quedó desierta, se usa la última actualización, que nunca es anterior. Para comprobarlo se
-invirtieron todos los resultados posteriores a tres fechas y se recalculó todo: los historiales de las {r["revisadas"]:,}
+primero se adjudicó y luego quedó desierta, se usa la última actualización, que nunca es anterior: pasa en el
+{r["usa_version"]["desierta"]:.0f} % de las desiertas y en el {r["usa_version"]["con proveedor"]:.0f} % de las que tienen proveedor. Por eso las desiertas entran al historial algo más tarde, y sus
+tasas salen un poco bajas. Para comprobar que no hay fuga se
+invirtieron todos los resultados posteriores a tres fechas y sus participantes, y se recalculó todo: los historiales de las {r["revisadas"]:,}
 convocatorias publicadas esos días no cambiaron. `tests/test_modelo.py` lo repite con datos inventados.
 
-En entrenamiento, el {r["cobertura"][0]:.0f} % tiene al menos 10 casos previos de su entidad y el {r["cobertura"][1]:.0f} %, de su rubro y zona.
+En entrenamiento, el {r["cobertura"][0]:.0f} % tiene al menos 10 casos previos de su entidad; el {r["cobertura"][1]:.0f} %, de su rubro y zona;
+el {r["cobertura"][2]:.0f} %, de su clase; y el {r["cobertura"][3]:.0f} %, de su provincia.
 
 ## 5. Datos de 2025 y desde cuándo entrenar
 
@@ -308,7 +313,7 @@ sus 180 días completos. Los de los primeros meses aún incluyen resultados de l
 {tabla(["Parte", "Publicadas", "Convocatorias", "Con resultado", "Aún abiertas %"], r["particiones"])}
 
 - Entre entrenamiento y validación hay 90 días. Además, {r["tarde"]:,} resultados que se conocieron después de empezar la validación
-  no se usan para aprender.
+  no se usan para aprender. Quedan {r["aprende"]:,} filas.
 - Para la prueba se repite el esquema: se entrena hasta el 31 de enero de 2026. La prueba se mira **una sola vez**.
 - En la prueba sigue abierto el {r["abiertas_prueba"][0]:.1f} % de las cortas y el {r["abiertas_prueba"][1]:.1f} % de las largas. Por eso las largas se informarán
   también aparte.
@@ -332,19 +337,26 @@ Se predice con el modelo ya congelado y se compara con lo que muestre el portal 
   generales de esos meses ya se conocían por la fase 1.
 - Otras {r["examen"][2]:,} convocatorias anteriores a agosto seguían abiertas. Se informan aparte: llevan meses detenidas.
 
+- **Se aplican las condiciones de la sección 9**, con agosto y septiembre en lugar de mayo y junio (lo publicado el 1 y 2 de octubre
+  cuenta en el total). El resultado se publica, sea cual sea.
+- **Se medirá si los datos del aviso cambian después de publicarse:** para las {r["examen"][1]:,} abiertas se compararán las variables en
+  las dos copias y se dirá qué porcentaje cambió en cada una.
+- Al recibir los archivos de diciembre se anotará su SHA-256 antes de abrirlos.
+
 Las listas están solo en la laptop, sin estados ni resultados. Su SHA-256 demuestra que no cambian:
 cohorte `{r["hash"][0][:32]}` `{r["hash"][0][32:]}`; abiertas `{r["hash"][1][:32]}` `{r["hash"][1][32:]}`.
 
 ## 8. La regla simple que hay que superar
 
 Cada regla asigna a una convocatoria la tasa que tuvo su grupo en entrenamiento, o en los 180 días previos si usa historial.
+Si un grupo de tres claves tiene menos de 30 casos, se usa la regla de rubro y primera o posterior.
 Resultados en validación ({r["validacion"][0]:,} convocatorias de {r["validacion"][1]:,} entidades; {r["base"]:.1f} % desiertas):
 
 {tabla(["Regla", "Desiertas en el 10 % de mayor riesgo %", "PR-AUC", "Gini", "Observadas / esperadas"], r["reglas"])}
 
-**La referencia es la de rubro y número de convocatoria**, por tener el mejor PR-AUC. En precisión, la mejor es la de
-procedimiento, aunque la diferencia es menor que el margen de error. El modelo tendrá que superar a las dos. La de rubro, con
-intervalos del 95 % por entidad, obtiene:
+**El modelo debe superar a la mejor regla de cada métrica.** En PR-AUC es la de **rubro, tipo de entidad y primera o posterior**. En
+precisión es la de **procedimiento y primera o posterior**, con {r["precision_mejor"]:.1f} % ({100 * r["precisa"][0]:.1f} a {100 * r["precisa"][1]:.1f}). La primera, con intervalos del
+95 % por entidad, obtiene:
 
 - **Precisión en el 10 % de mayor riesgo:** {prec:.1f} % ({100 * iv["p"][0]:.1f} a {100 * iv["p"][1]:.1f}). Al azar sería {r["base"]:.1f} %.
 - **PR-AUC:** {area:.3f} ({iv["a"][0]:.3f} a {iv["a"][1]:.3f}). Al azar sería {r["base"] / 100:.3f}.
@@ -359,9 +371,9 @@ intervalos del 95 % por entidad, obtiene:
 
 Se usará un modelo solo si en la prueba cumple **las cuatro condiciones** frente a las reglas, aprendidas con los mismos datos:
 
-1. **Precisión en el 10 % de mayor riesgo:** al menos 5 puntos más que la regla de procedimiento, y el intervalo del
+1. **Precisión en el 10 % de mayor riesgo:** al menos 5 puntos más que la regla de procedimiento y primera o posterior, y el intervalo del
    95 % de la diferencia queda sobre cero.
-2. **PR-AUC:** mejor que la regla de rubro; el intervalo del 95 % de la diferencia queda sobre cero.
+2. **PR-AUC:** mejor que la regla de rubro, tipo de entidad y primera o posterior; el intervalo del 95 % de la diferencia queda sobre cero.
 3. **Calibración:** entre 0.90 y 1.10 desiertas observadas por cada una esperada.
 4. **Estabilidad:** supera a la regla de procedimiento en precisión tanto en mayo como en junio.
 
