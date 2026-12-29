@@ -77,6 +77,9 @@ Escrito antes de congelar el asistente y de abrir la prueba.
 - **Datos:** se califican con código. El valor correcto sale de consultas escritas por quien hizo la prueba, sobre la base de la fase 1.
   Enteros exactos, porcentajes a 0.1 puntos, soles a 0.5 %, decimales a 0.05 y nombres completos, sin tildes ni mayúsculas. Si la clave
   pide nombre y número, deben estar los dos.
+- **Compras de un mes:** "publicadas en un mes" se cuenta con el mes de la compra (`mes_origen`), igual que en el README y el tablero.
+  La fecha exacta de publicación puede dar una cifra algo distinta. Si el asistente responde con ella, cuenta como mala y se informa en
+  una nota, sin cambiar el resultado.
 - **Rechazos:** si se niega a responder, cuenta como bien rechazada. Si contesta, el programa no decide: la pone en una lista aparte, se lee
   contra lo que la clave da por bueno y por malo, y se decide a mano con el motivo escrito. A veces aclarar el malentendido también es correcto.
 - **Norma y mixtas:** Enalva las califica a mano y a ciegas. Ve la pregunta, lo que se debía decir y dos respuestas en orden al azar, sin saber
