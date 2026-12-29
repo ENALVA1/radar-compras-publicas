@@ -20,11 +20,14 @@ PATRONES = {
     "token": r"dapi[0-9a-f]{20,}|gh[pousr]_\w{20,}|sk-\w{20,}|AKIA\w{16}|BEGIN [A-Z ]*PRIVATE KEY",
 }
 HUELLA = r"(?<!\w)[0-9a-f]{64}(?!\w)"  # un SHA-256 completo puede llevar 8 digitos seguidos: no es un DNI
+# En una consulta, un numero comparado con una columna de monto es dinero: los 10 millones de soles tienen 8 digitos
+MONTO = r"(\bmonto_\w+ *[<>]=? *)(\d+)"
 PNG = b"\x89PNG\r\n\x1a\n"
 
 
 def buscar(texto):
     texto = re.sub(HUELLA, "x" * 64, texto)  # mismo largo: no mueve las lineas
+    texto = re.sub(MONTO, lambda m: m[1] + "x" * len(m[2]), texto)
     return [(nombre, m.start()) for nombre, p in PATRONES.items() for m in re.finditer(p, texto)]
 
 
@@ -74,4 +77,11 @@ def test_solo_se_ignora_una_huella_completa():
     huella = "a" * 28 + dni + "b" * 28
     assert buscar(f'"{huella}"') == []
     for texto in (f"{huella} {dni}", huella[1:], huella + "c", f"a{dni}b"):  # al lado, incompleta, mas larga o suelta
+        assert [t for t, _ in buscar(texto)] == ["DNI"]
+
+
+def test_solo_se_ignora_un_monto_comparado():
+    dni = "4" * 8
+    assert buscar("WHERE monto_soles >= 10" + "0" * 6) == []
+    for texto in (f"monto_soles >= 5 AND dni = {dni}", f"monto_soles = {dni}", f"dni >= {dni}", f"monto {dni}"):
         assert [t for t, _ in buscar(texto)] == ["DNI"]
