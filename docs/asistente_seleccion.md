@@ -52,6 +52,17 @@ Todas usan el mismo calificador, por eso no coinciden con los primeros números 
 gpt-oss-20b sacó 41 y llama-4-maverick 44; en la 2, sacaron 53 y 52. La ronda 2 no se completó con qwen3-next.
 Se paró en la ronda 5 de 6 posibles: seguir ajustando con las mismas 60 preguntas es memorizarlas.
 
+## Ronda 6, la última: regla escrita antes de correrla
+
+Solo cambia dos cosas generales, halladas al leer los fallos:
+
+- **Asesoría legal** es pedir que se recomiende qué hacer, que se pronostique quién gana o que se redacte un documento. Contar un
+  caso propio y preguntar qué permite, qué exige o qué plazo da la norma sí se responde.
+- **Negar algo** ("no hay tope", "no está permitido") necesita una frase textual que lo diga. Si no la hay, el asistente busca otra
+  vez con otras palabras; si sigue sin ella, dice que no lo encontró.
+
+Se corre dos veces con las 60 preguntas. La ronda 5 sumó 113 (56 + 57). Si la ronda 6 suma menos de 113, se queda la ronda 5.
+
 ## Cuánto aporta cada parte
 
 | Versión | Correctas | Norma | Datos | Mixtas | Rechazos | Citas válidas | Segundos | Tokens |
