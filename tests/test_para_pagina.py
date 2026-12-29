@@ -94,6 +94,30 @@ def test_no_acepta_notas_incompletas(cambio):
         pp.a_filas(vuelta, pagina, orden)
 
 
+def test_la_segunda_lectura_cambia_el_orden_y_las_notas_vuelven_a_su_version(tmp_path, monkeypatch):
+    monkeypatch.setattr(pp, "CARPETA", tmp_path)
+    hoja = [x | ({"no_respondio": True} if x["id"] == "X40" else {}) for x in HOJA]  # una mixta vacia: no se muestra
+    pagina, orden = pp.armar(hoja, CLAVE, NORMA)
+    pp.escribir(tmp_path / "pagina" / "respuestas.json", pagina)
+    pp.escribir(tmp_path / "orden_ciego.json", orden)
+    pp.preparar_segunda()
+    vista = pp.leer(tmp_path / "segunda.json")
+    assert sorted(p["id"] for p in vista) == [p["id"] for p in pagina][:-1] != [p["id"] for p in vista]
+    assert 9 < len(pp.segunda(pagina)[1]) < 27
+    # Quien califica solo ve el texto: buena si termina en "uno", que es del asistente; las vacias quedan sin nota
+    vuelta = [{"id": p["id"], "notas": [("bien" if r.endswith("uno") else "mal") if r else None for r in p["respuestas"]]}
+              for p in vista]
+    pp.escribir(tmp_path / "vuelta.json", vuelta)
+    pp.notas(tmp_path / "vuelta.json", es_segunda=True)
+    filas = ex.leer_csv(tmp_path / "notas.csv", ("id", "version", "nota", "comentario"))
+    assert len(filas) == 76
+    for f in filas:
+        assert f["nota"] == ("bien" if f["version"] == "D" and f["id"] not in ("X01", "X40") else "mal")
+    for malas in (vuelta[1:], [*vuelta, vuelta[0]]):
+        with pytest.raises(SystemExit, match="Faltan, sobran o se repiten"):
+            pp.al_orden_primero(malas, pagina)
+
+
 def test_un_texto_oficial_mal_copiado_se_nota(tmp_path):
     linea = json.dumps({"id": "X01", "norma": NORMA["X01"]})
     ruta = tmp_path / "norma.txt"
