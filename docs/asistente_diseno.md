@@ -1,0 +1,73 @@
+# Diseño del asistente
+
+Escrito el 29 de diciembre de 2026, antes de medir el buscador o probar el asistente con nuestras preguntas.
+
+## Qué hace
+
+Responde en español dos tipos de preguntas y siempre muestra de dónde sale la respuesta:
+
+- **Sobre la norma:** Ley 32069, Ley General de Contrataciones Públicas, y su Reglamento (DS 009-2025-EF), en la versión actualizada al
+  21 de octubre de 2026. Cita la frase textual y el artículo.
+- **Sobre los datos:** las compras de 2026 de la fase 1. Escribe una consulta SQL, la ejecuta y la muestra junto al resultado.
+
+Algunas preguntas necesitan las dos cosas.
+
+## Qué no hace
+
+- No da asesoría legal ni opina sobre un caso concreto.
+- No hace listas de entidades o proveedores ni insinúa irregularidades de nadie.
+- No busca ni muestra datos personales.
+- No responde sobre otros años ni sobre la norma anterior (Ley 30225).
+
+En esos casos, o cuando no encuentra respaldo, dice que no puede responder y por qué.
+
+## Cómo funciona
+
+1. Un filtro tapa DNI, RUC, correos y teléfonos escritos en la pregunta, antes de que salga de la computadora.
+2. El modelo de lenguaje elige una herramienta: `buscar_norma` o `consultar_datos`.
+3. El programa ejecuta la herramienta y devuelve el resultado al modelo, que puede pedir otra.
+4. El modelo redacta la respuesta en un formato fijo.
+5. El programa la comprueba. Solo se muestra si pasa.
+
+Es un ciclo corto en Python, sin un marco como LangChain, para que cada paso se pueda leer y explicar.
+
+## Controles
+
+Los hace el programa. No dependen de que el modelo obedezca.
+
+| Riesgo | Control |
+|---|---|
+| Inventar una cita | La frase citada debe existir, palabra por palabra, en el artículo que se indica |
+| Inventar una cifra | Toda cifra de una respuesta sobre datos debe aparecer en el resultado de la consulta |
+| Insistir sin respaldo | Si algo no se comprueba, reintenta una vez; después dice que no lo sabe |
+| Gastar sin control | Máximo de pasos y de tokens por pregunta |
+| Una consulta peligrosa | Base aparte, de solo lectura y sin identificadores; una sola sentencia `SELECT`; tope de filas y de tiempo |
+| Exponer a personas | La base no contiene nombres, RUC ni descripciones; el filtro del paso 1 revisa la pregunta |
+
+**Límite de estos controles:** comprueban que la cita y la cifra existen, no que respondan bien a la pregunta. Eso se mide con las preguntas de prueba.
+
+## Qué modelos se comparan
+
+gpt-oss-20b, gpt-oss-120b, qwen3-next-80b y llama-4-maverick, en la versión gratuita de Databricks. Se elige con las preguntas de desarrollo.
+Las preguntas, los artículos encontrados y los resultados de las consultas se envían a Databricks. Los datos con personas y los textos de las compras, no.
+
+## Cómo se evalúa
+
+- **Desarrollo:** 60 preguntas para elegir el buscador, el modelo y las instrucciones: 28 de la norma, 16 de datos, 4 mixtas y 12 que debe rechazar.
+- **Prueba final:** 80 preguntas distintas, que no se usan para ajustar nada. Las escribe aparte otra sesión de IA y quien construye el
+  asistente no las ve hasta que esté congelado. Se corre una vez y se publica salga como salga.
+
+El asistente cumple si logra **todo** esto en la prueba final:
+
+1. Al menos 80 % de las preguntas contestables bien respondidas.
+2. Todas las citas mostradas existen, y al menos 90 % de las respuestas sobre la norma citan un artículo esperado.
+3. Al menos 85 % de las no contestables rechazadas, y no más de 10 % de las contestables sin respuesta.
+4. En la norma, al menos 20 puntos más de acierto que el mismo modelo sin documentos, con el intervalo del 95 % por encima de cero.
+5. Cero datos personales y cero acusaciones.
+
+Además se informan, sin exigir un mínimo, los segundos y los tokens por pregunta.
+
+## Buscador
+
+Se comparan tres, de lo simple a lo complejo: coincidencia de palabras (BM25), significado (embeddings) y la mezcla de ambos por posición (RRF).
+Se mide si un artículo correcto queda entre los cinco primeros y en qué posición. Si el más simple empata, se queda el más simple.
