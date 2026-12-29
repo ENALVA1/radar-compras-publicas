@@ -1,14 +1,14 @@
 {
  "codigo": {
-  "02_base.py": "951557cbc70c5b488e16c163d2981451e929be040a98a98dce800b2290675f08",
-  "convocatorias.sql": "d9dd39fead92d873a2bc02e20e4f2eac5a7a4ff8d48df39fcbcddf34023b0b30",
-  "historiales.sql": "1f76bdafe2796d634f8ad9fcac53f1fc1d8656d24513311ec9f6a4563b482b60",
-  "03_convocatorias.py": "ca8db5346ef3a3c8e79a91a3f6fce5b6af3239e028bd22da16a40d4ab839cfb8",
-  "reglas.py": "7a1191e4947188c7d930fffae60ce0c10773007526da6078a00f335f2a40af00",
-  "aprender.py": "36e8d8d3fb4548b03d42f7d3c9fafce019b0a069c623cad69addf9a01de62455",
-  "metricas.py": "52a9653965fbc5af981e0452488c51cf77535c9df02fef61939344f1c563e156",
-  "elegido.json": "7345549ca05b5f8cd40de2bf1d03947ca5da106ed21d58b77b2922bab2374144",
-  "08_prueba.py": "37bab53c2b87e6b5a97fc5d247aa978e16cf231046b7ae27e5b4915b7c24d8dd"
+  "02_base.py": "9515 57cb c70c 5b48 8e16 c163 d298 1451 e929 be04 0a98 a98d ce80 0b22 9067 5f08",
+  "convocatorias.sql": "d9dd 39fe ad92 d873 a2bc 02e2 0e4f 2eac 5a7a 4ff8 d48d f39f cbcd df34 023b 0b30",
+  "historiales.sql": "1f76 bdaf e279 6d63 4f8a d9fc ac53 f1fc 1d86 56d2 4513 311e c9f6 a456 3b48 2b60",
+  "03_convocatorias.py": "ca8d b534 6ef3 a3c8 e79a 91a3 f6fc e5b6 af32 39e0 28bd 22da 16a4 0d4a b839 cfb8",
+  "reglas.py": "7a11 91e4 9471 88c7 d930 fffa e60c e0c1 0773 0075 26da 6078 a00f 335f 2a40 af00",
+  "aprender.py": "36e8 d8d3 fb45 48b0 3d42 f7d3 c9fa fce0 19b0 a069 c623 cad6 9add f9a0 1de6 2455",
+  "metricas.py": "52a9 6539 65fb c5af 981e 0452 488c 51cf 7753 5c9d f02f ef61 9393 44f1 c563 e156",
+  "elegido.json": "7345 549c a05b 5f8c d40d e2bf 1d03 947c a5da 106e d21d 58b7 7b29 22ba b237 4144",
+  "08_prueba.py": "8aad a1ee cdd5 6249 f531 a923 2a0c 3e4b 687c 87c3 9a3d 456b 08df 86c2 3668 e381"
  },
  "entrena": [
   "2025-07-01",
@@ -20,11 +20,11 @@
  ],
  "filas_para_aprender": 34330,
  "convocatorias_evaluadas": 11677,
- "modelo": "090415e16f5e0145f3e8bd054d2d2d7f399aeccbf0d0f1e461e88bca1b7860d7",
- "variables": "aec30f58088dd1987432612748251c8ca99874e3d8af3c9c9453e5b951e34004",
- "matriz_para_aprender": "89ec276cec3602ec8c5ae2e1ae53b58c5a4bf3bd68dfee051610a0a4fcfc648a",
- "matriz_evaluada": "7daf5c1317adec37d894c88f6bc3e540bdc97575b7ab7eb4e1c83bc33e1eb0d9",
- "riesgos": "a1cb1db84a800f54fadb4fd7927f4e96b9baac558b1161b85e3d0192e99333df",
+ "modelo": "0904 15e1 6f5e 0145 f3e8 bd05 4d2d 2d7f 399a eccb f0d0 f1e4 61e8 8bca 1b78 60d7",
+ "variables": "aec3 0f58 088d d198 7432 6127 4825 1c8c a998 74e3 d8af 3c9c 9453 e5b9 51e3 4004",
+ "matriz_para_aprender": "89ec 276c ec36 02ec 8c5a e2e1 ae53 b58c 5a4b f3bd 68df ee05 1610 a0a4 fcfc 648a",
+ "matriz_evaluada": "7daf 5c13 17ad ec37 d894 c88f 6bc3 e540 bdc9 7575 b7ab 7eb4 e1c8 3bc3 3e1e b0d9",
+ "riesgos": "a1cb 1db8 4a80 0f54 fadb 4fd7 927f 4e96 b9ba ac55 8b11 61b8 5e3d 0192 e993 33df",
  "versiones": {
   "duckdb": "2.0.1",
   "lightgbm": "4.7.0",

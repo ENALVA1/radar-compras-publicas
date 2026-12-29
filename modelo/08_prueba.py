@@ -35,7 +35,9 @@ VECES = 1000
 
 
 def sha(datos):
-    return hashlib.sha256(datos).hexdigest()
+    """SHA-256 en grupos de cuatro: de corrido podria tener ocho digitos seguidos, como un DNI."""
+    h = hashlib.sha256(datos).hexdigest()
+    return " ".join(h[i:i + 4] for i in range(0, 64, 4))
 
 
 def predecir(con, entrena, evalua):
