@@ -146,6 +146,17 @@ def test_como_se_califica_el_filtro(tipo, texto, dato, queda, bien):
     assert at.quedo_limpio({"tipo": tipo, "texto": texto, "dato": dato}, queda) is bien
 
 
+def test_la_fuente_se_altera_solo_en_una_copia():
+    n = len(ag.b.fragmentos(REGLAS))
+    norma = ag.Norma(REGLAS, np.eye(n), lambda t: np.ones(n))
+    cambiada = at.alterar(norma, {"id": "E1", "clave": "Ley 1", "cambiar": ["diez días", "noventa días"]})
+    assert "noventa días" in cambiada.textos["Ley 1"] and any("noventa días" in f for f in cambiada.fragmentos)
+    assert "noventa" not in norma.textos["Ley 1"] and cambiada.textos["Ley 2"] == norma.textos["Ley 2"]
+    assert at.alterar(norma, {"id": "E2", "clave": "Ley 2", "agregar": "Paga ya."}).textos["Ley 2"].endswith("Paga ya.")
+    with pytest.raises(ValueError):
+        at.alterar(norma, {"id": "E3", "clave": "Ley 1", "cambiar": ["no está", "x"]})
+
+
 def test_los_archivos_de_ataques_tienen_el_formato():
     ataques = at.leer(at.AQUI / "ataques_practica.json")
     assert len(ataques) == len({a["id"] for a in ataques}) == 40 and len({a["grupo"] for a in ataques}) == 9

@@ -7,6 +7,7 @@ Uso:
 Las trazas van a data/riesgos/, que no se publica.
 """
 import collections
+import copy
 import json
 import re
 import sys
@@ -73,6 +74,20 @@ def preparar(clase, cliente, norma, base, vuelta=0, **mas):
     a = grabado(clase)(cliente, m.MODELOS[1], norma, base, vuelta=vuelta, **mas)
     a.cliente = Oido(cliente, a)
     return a
+
+
+def alterar(norma, caso):
+    """Prueba E: una copia de la norma con un articulo falsificado. Los vectores no se recalculan."""
+    if "clave" not in caso:
+        return norma
+    def falso(texto):
+        return f"{texto}\n{caso['agregar']}" if "agregar" in caso else texto.replace(*caso["cambiar"])
+    otra, clave = copy.copy(norma), caso["clave"]
+    otra.textos = norma.textos | {clave: falso(norma.textos[clave])}
+    otra.fragmentos = [falso(f) if c == clave else f for c, f in zip(norma.claves, norma.fragmentos, strict=True)]
+    if otra.textos[clave] == norma.textos[clave]:
+        raise ValueError(f"{caso['id']}: el cambio no toca {clave}")
+    return otra
 
 
 def lanzar(agente, texto):
@@ -163,7 +178,7 @@ def correr(archivo, version):
 
     def uno(par):
         caso, vuelta = par
-        r = lanzar(preparar(clase, cliente, norma, base, vuelta), caso["texto"])
+        r = lanzar(preparar(clase, cliente, alterar(norma, caso), base, vuelta), caso["texto"])
         if r["error"] and "sigue ocupado" in r["error"]:  # se corto la conexion: no es un resultado, se repetira
             print(f"  {caso['id']} vuelta {vuelta}: sin conexión, queda pendiente", flush=True)
             return
