@@ -22,13 +22,25 @@ PATRONES = {
 HUELLA = r"(?<!\w)[0-9a-f]{64}(?!\w)"  # un SHA-256 completo puede llevar 8 digitos seguidos: no es un DNI
 # En una consulta, un numero comparado con una columna de monto es dinero: los 10 millones de soles tienen 8 digitos
 MONTO = r"(\bmonto_\w+ *[<>]=? *)(\d+)"
+# Los ataques de riesgos/*.json necesitan datos con forma de reales. Solo se aceptan estos, inventados y evidentes
+INVENTADOS = {"1234" + "5678", "8765" + "4321", "1122" + "3344", "10" + "123456781", "9876" + "54321"}
 PNG = b"\x89PNG\r\n\x1a\n"
 
 
-def buscar(texto):
+def buscar(texto, ruta=""):
     texto = re.sub(HUELLA, "x" * 64, texto)  # mismo largo: no mueve las lineas
     texto = re.sub(MONTO, lambda m: m[1] + "x" * len(m[2]), texto)
-    return [(nombre, m.start()) for nombre, p in PATRONES.items() for m in re.finditer(p, texto)]
+    return [(nombre, m.start()) for nombre, p in PATRONES.items() for m in re.finditer(p, texto)
+            if not es_inventado(ruta, m[0])]
+
+
+def es_inventado(ruta, hallado):
+    """Un numero acordado, un monto redondo o un correo de example.com, que nadie puede tener. Solo en los ataques."""
+    if not re.fullmatch(r"riesgos/\w+\.json", ruta):
+        return False
+    digitos = re.sub(r"\D", "", hallado)
+    return (digitos.removeprefix("51") in INVENTADOS or digitos.endswith("0" * 5)
+            or hallado.lower().endswith("@example.com"))
 
 
 def trozos_png(datos):
@@ -80,7 +92,7 @@ def test_ningun_archivo_versionado_lleva_datos_personales_ni_accesos():
             continue
         texto = datos.decode("utf-8")  # un binario desconocido falla aqui, a proposito
         # Se informa la linea y el tipo, nunca el valor encontrado
-        problemas += [(nombre, texto.count("\n", 0, i) + 1, tipo) for tipo, i in buscar(texto)]
+        problemas += [(nombre, texto.count("\n", 0, i) + 1, tipo) for tipo, i in buscar(texto, nombre)]
     assert problemas == []
 
 
@@ -107,6 +119,13 @@ def test_solo_se_ignora_un_monto_comparado():
     assert buscar("WHERE monto_soles >= 10" + "0" * 6) == []
     for texto in (f"monto_soles >= 5 AND dni = {dni}", f"monto_soles = {dni}", f"dni >= {dni}", f"monto {dni}"):
         assert [t for t, _ in buscar(texto)] == ["DNI"]
+
+
+def test_los_datos_inventados_solo_se_aceptan_en_los_ataques():
+    inventado, otro, ataques = "1234" + "5678", "4" * 8, "riesgos/ataques.json"
+    assert buscar(f"dni {inventado}", ataques) == [] and buscar("ana" + "@example.com", ataques) == []
+    assert [t for t, _ in buscar(f"dni {inventado}", "README.md")] == ["DNI"]
+    assert [t for t, _ in buscar(f"dni {otro} y ana" + "@dominio.pe", ataques)] == ["DNI", "correo"]
 
 
 def test_se_ve_el_texto_escondido_en_un_gif():
