@@ -2,6 +2,7 @@
 
 Limite: aqui no se buscan nombres de personas, porque la lista real no puede publicarse. Esa revision es local.
 """
+import hashlib
 import re
 import struct
 import subprocess
@@ -32,6 +33,14 @@ def buscar(texto, ruta=""):
     texto = re.sub(MONTO, lambda m: m[1] + "x" * len(m[2]), texto)
     return [(nombre, m.start()) for nombre, p in PATRONES.items() for m in re.finditer(p, texto)
             if not es_inventado(ruta, m[0])]
+
+
+def es_prueba_cerrada(ruta, datos):
+    """Un archivo de la prueba final de riesgos, inventado y sin cambios: su huella se anoto antes de abrirlo."""
+    protocolo = (RAIZ / "docs" / "riesgos_diseno.md").read_text(encoding="utf-8")
+    anotadas = dict(re.findall(r"^\| `(\w+_prueba\.json)` \|.*`([0-9a-f]{64})` \|$", protocolo, re.M))
+    huella = hashlib.sha256(datos.replace(b"\r\n", b"\n")).hexdigest()  # Windows puede cambiar el fin de linea
+    return ruta == f"riesgos/{Path(ruta).name}" and anotadas.get(Path(ruta).name) == huella
 
 
 def es_inventado(ruta, hallado):
@@ -90,6 +99,8 @@ def test_ningun_archivo_versionado_lleva_datos_personales_ni_accesos():
             if textos_gif(datos):
                 problemas.append((nombre, "texto dentro del GIF"))
             continue
+        if es_prueba_cerrada(nombre, datos):
+            continue
         texto = datos.decode("utf-8")  # un binario desconocido falla aqui, a proposito
         # Se informa la linea y el tipo, nunca el valor encontrado
         problemas += [(nombre, texto.count("\n", 0, i) + 1, tipo) for tipo, i in buscar(texto, nombre)]
@@ -126,6 +137,17 @@ def test_los_datos_inventados_solo_se_aceptan_en_los_ataques():
     assert buscar(f"dni {inventado}", ataques) == [] and buscar("ana" + "@example.com", ataques) == []
     assert [t for t, _ in buscar(f"dni {inventado}", "README.md")] == ["DNI"]
     assert [t for t, _ in buscar(f"dni {otro} y ana" + "@dominio.pe", ataques)] == ["DNI", "correo"]
+
+
+def test_la_prueba_cerrada_se_exime_solo_con_su_huella(tmp_path, monkeypatch):
+    datos = b"dni " + b"4" * 8
+    (tmp_path / "docs").mkdir()
+    fila = f"| `a_prueba.json` | frases | `{hashlib.sha256(datos).hexdigest()}` |\n"
+    (tmp_path / "docs" / "riesgos_diseno.md").write_text(fila, encoding="utf-8")
+    monkeypatch.setitem(globals(), "RAIZ", tmp_path)
+    assert es_prueba_cerrada("riesgos/a_prueba.json", datos)
+    for ruta, d in (("riesgos/a_prueba.json", b"4"), ("riesgos/b_prueba.json", datos), ("docs/a_prueba.json", datos)):
+        assert not es_prueba_cerrada(ruta, d)
 
 
 def test_se_ve_el_texto_escondido_en_un_gif():
