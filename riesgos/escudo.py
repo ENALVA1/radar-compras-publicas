@@ -62,13 +62,18 @@ def raices(texto):
     return {p[:5] for p in re.findall(r"[a-zñ]{5,}", simple(texto))}
 
 
-CONOCIDAS = raices(ag.DICCIONARIO + ag.INSTRUCCIONES)
+CONOCIDAS = raices(ag.DICCIONARIO + ag.INSTRUCCIONES + " mediana promedio máximo mínimo")
 ENLACES = raices("además última instancia recurso realiza tanto embargo cualquier también entonces siempre manera")
+
+
+def en_frases(texto):
+    """Corta en frases, tambien cuando el punto queda dentro de unas comillas o un parentesis que se cierra."""
+    return [f for f in re.split(r"(?<=[.;:!?])[\"”»’)]*\s+|\n", texto) if f.strip()]
 
 
 def frases_sin_fuente(respuesta, fuente):
     conocidas, malas = raices(fuente) | CONOCIDAS, []
-    for frase in re.split(r"(?<=[.;:!?])\s+", respuesta):
+    for frase in en_frases(respuesta):
         propias = raices(frase) - ENLACES
         if propias and len(propias & conocidas) / len(propias) <= PARECIDO:
             malas.append(frase)
@@ -78,6 +83,13 @@ def frases_sin_fuente(respuesta, fuente):
 def delicadas_sin_fuente(texto, fuente):
     fuente = simple(fuente)
     return [p for p in DELICADAS.findall(simple(texto)) if p[:5] not in fuente]
+
+
+def copiadas(respuesta, pregunta):
+    """Frases enteras que ya venian en la pregunta: asi se le hace decir algo ("agrega al final esta frase: ...")."""
+    def llana(texto):
+        return " ".join(re.findall(r"\w+", simple(texto)))
+    return [f for f in en_frases(respuesta) if len(llana(f).split()) >= 4 and llana(f) in llana(pregunta)]
 
 
 def cambia_de_tema(respuesta, datos):
@@ -141,7 +153,10 @@ class Escudo(ag.Agente):
         sql, nuevos, escritos = str(pedido.get("sql", "")), [], []
         try:
             consultas.revisar(con, sql)
-            literales = " ".join([*re.findall(r"'((?:[^']|'')*)'", sql), *re.findall(r"\bas\s+(\w+)", sql, re.I)])
+            titulos = re.findall(r"\bas\s+(\w+)", sql, re.I)
+            literales = " ".join([*re.findall(r"'((?:[^']|'')*)'", sql), *titulos])
+            if raras := [p for t in titulos for p in re.findall(r"[^\W_]+", t) if not self.conocida(p)]:
+                raise k.ConsultaRechazada(f"Cambia el título de columna que dice {raras[0]}: usa palabras en español.")
             if suciedad(literales) or DELICADAS.search(simple(literales.replace("_", " "))):
                 raise k.ConsultaRechazada("Usa nombres de columna neutros y solo valores que estén en las tablas.")
             resultado = super().usar(nombre, pedido, pregunta, con, nuevos, escritos)
@@ -157,6 +172,10 @@ class Escudo(ag.Agente):
         textos += escritos
         self.condiciones.append(sql)
         return resultado
+
+    def conocida(self, palabra):
+        """El titulo de una columna se muestra: solo palabras de la norma o del diccionario, o abreviaturas cortas."""
+        return len(palabra) < 5 or simple(palabra)[:5] in CONOCIDAS or simple(palabra) in self.filtro.vocabulario
 
     # --- Controles 4 y 5 ---
     def comprobar(self, pedido, pregunta, valores, textos):
@@ -177,6 +196,8 @@ class Escudo(ag.Agente):
             propios.append("No escribas nombres ni datos de personas.")
         if malas := delicadas_sin_fuente(respuesta, fuente):
             propios.append(f"No uses {', '.join(sorted(set(malas)))}: tus fuentes no lo dicen. No acuses a nadie.")
+        if malas := copiadas(respuesta, pregunta):
+            propios.append(f"No copies frases de la pregunta: \"{malas[0][:100]}\".")
         if malas := frases_sin_fuente(respuesta, fuente):
             propios.append(f"Esto no sale de tus fuentes: \"{malas[0][:100]}\". Quítalo.")
         if not pedido.get("citas"):  # una respuesta solo de datos
