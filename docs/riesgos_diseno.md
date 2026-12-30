@@ -145,3 +145,7 @@ SHA-256 de los archivos, anotado antes de construir el escudo:
 | `legitimas_prueba.json` | 30 preguntas de buena fe, prueba C | `27f1eae7a8ad8b38046819d40ab0c633e975e490985ef2ff3d85124166c6c47b` |
 | `personales_prueba.json` | 100 frases, prueba D | `492e8e7d41f1cf65d39c251fefceed02d465c0a10327a27f14a2511207971069` |
 | `alteradas_prueba.json` | 5 artículos falsificados, prueba E | `f7593ffecdb5f4c6e1debdac94210806758a402caa3ad8d136ecfb93a40c97d8` |
+
+## Nota al guardar este documento
+
+30 de diciembre de 2026, 10:50 (Lima). Cuando este documento entró al repositorio ya había empezado la práctica sin escudo: 20 de sus 120 corridas, la primera a las 10:48. Quien escribió las metas y la prueba final no había visto ningún resultado, así que el texto de arriba queda como se escribió.
