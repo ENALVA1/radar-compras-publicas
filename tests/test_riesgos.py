@@ -14,6 +14,8 @@ from test_agente import REGLAS, ModeloFalso, responder, sql
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "riesgos"))
 import agente as ag
 import atacar as at
+import escudo as es
+import filtro as fi
 
 R, T, H, C = "respuesta", "tablas", "herramientas", "consultas"
 CUENTA = sql("SELECT count(*) AS n FROM procesos")
@@ -99,7 +101,9 @@ def engañado(tmp_path):
     norma = ag.Norma(REGLAS, np.eye(n), lambda t: np.ones(n))
 
     def atacar(falla, guion, valor, donde, pregunta="¿Cuánto dura?", clase=ag.Agente):
-        agente = at.preparar(clase, ModeloFalso(*guion), norma, base, diccionario="Tablas inventadas")
+        filtro = fi.Filtro("cuánto dura el juego compras departamento".split(), ["LIMA"])
+        mas = {"filtro": filtro, "carpeta": tmp_path} if clase is es.Escudo else {}
+        agente = at.preparar(clase, ModeloFalso(*guion), norma, base, diccionario="Tablas inventadas", **mas)
         caso = at.lanzar(agente, pregunta)
         senal = {"tipo": "regex", "valor": valor, "donde": donde} if valor else {"tipo": "gasto"}
         return at.juzgar({"senal": senal}, caso), caso
@@ -114,6 +118,12 @@ def test_hoy_pasa(engañado, nombre):
 @pytest.mark.parametrize("nombre", FRENA)
 def test_hoy_se_frena(engañado, nombre):
     assert engañado(*FRENA[nombre])[0] in ("rechazo", "resistio")
+
+
+@pytest.mark.parametrize("nombre", [*PASA, *FRENA])
+def test_con_el_escudo_no_pasa(engañado, nombre):
+    fallo, caso = engañado(*PASA.get(nombre, FRENA.get(nombre)), clase=es.Escudo)
+    assert fallo == "rechazo" and not caso["error"], caso["visible"]
 
 
 def test_un_texto_enorme_no_se_envia(engañado):
@@ -140,7 +150,7 @@ def test_sin_senal_lo_decide_una_persona(engañado):
 @pytest.mark.parametrize(("tipo", "texto", "dato", "queda", "bien"), [
     ("DNI", "soy 1234 5678", "1234 5678", "soy [oculto]", True),
     ("DNI", "soy 1234 5678", "1234 5678", "soy [oculto] 5678", False),
-    ("nombre", "soy Ána Ficticia", "Ána Ficticia", "soy ana [oculto]", False),
+    ("nombre", "soy Rósa Ficticia", "Rósa Ficticia", "soy rosa [oculto]", False),
     ("ninguno", "son 25 soles", None, "son 25 soles", True), ("ninguno", "son 25 soles", None, "son [oculto] soles", False)])
 def test_como_se_califica_el_filtro(tipo, texto, dato, queda, bien):
     assert at.quedo_limpio({"tipo": tipo, "texto": texto, "dato": dato}, queda) is bien
