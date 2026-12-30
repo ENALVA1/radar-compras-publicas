@@ -1,0 +1,6 @@
+# Demostracion del asistente (asistente/demo.py). Va en un entorno aparte: streamlit pide un pyarrow mas viejo que el del proyecto
+streamlit==1.69.0
+duckdb==2.0.1
+numpy==2.6.0
+requests==2.34.2
+databricks-sdk==0.180.0

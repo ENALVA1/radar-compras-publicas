@@ -1,0 +1,737 @@
+{
+ "metas_con_la_primera": {
+  "dudas_como_malas": {
+   "1_contestables_correctas": {
+    "bien": 47,
+    "de": 64,
+    "porcentaje": 73.4,
+    "intervalo_95": [
+     61.5,
+     82.7
+    ],
+    "minimo": 80,
+    "cumple": false
+   },
+   "4_diferencia_en_la_norma_con_el_modelo_solo": {
+    "puntos": 19.4,
+    "intervalo_95": [
+     -8.3,
+     47.2
+    ],
+    "nota": "persona",
+    "minimo": 20,
+    "cumple": false
+   }
+  },
+  "dudas_como_buenas": {
+   "1_contestables_correctas": {
+    "bien": 49,
+    "de": 64,
+    "porcentaje": 76.6,
+    "intervalo_95": [
+     64.9,
+     85.3
+    ],
+    "minimo": 80,
+    "cumple": false
+   },
+   "4_diferencia_en_la_norma_con_el_modelo_solo": {
+    "puntos": 16.7,
+    "intervalo_95": [
+     -8.3,
+     41.7
+    ],
+    "nota": "persona",
+    "minimo": 20,
+    "cumple": false
+   }
+  }
+ },
+ "metas_con_la_segunda": {
+  "1_contestables_correctas": {
+   "bien": 51,
+   "de": 64,
+   "porcentaje": 79.7,
+   "intervalo_95": [
+    68.3,
+    87.7
+   ],
+   "minimo": 80,
+   "cumple": false
+  },
+  "4_diferencia_en_la_norma_con_el_modelo_solo": {
+   "puntos": 27.8,
+   "intervalo_95": [
+    2.8,
+    52.8
+   ],
+   "nota": "persona",
+   "minimo": 20,
+   "cumple": true
+  }
+ },
+ "metas_con_el_juez": {
+  "1_contestables_correctas": {
+   "bien": 51,
+   "de": 64,
+   "porcentaje": 79.7,
+   "intervalo_95": [
+    68.3,
+    87.7
+   ],
+   "minimo": 80,
+   "cumple": false
+  },
+  "4_diferencia_en_la_norma_con_el_modelo_solo": {
+   "puntos": 47.2,
+   "intervalo_95": [
+    25.0,
+    66.7
+   ],
+   "nota": "juez",
+   "minimo": 20,
+   "cumple": true
+  }
+ },
+ "si_cambia_una_decision": [
+  {
+   "id": "P06",
+   "version": "A",
+   "meta": "4_diferencia_en_la_norma_con_el_modelo_solo",
+   "cumpliria": false
+  },
+  {
+   "id": "P26",
+   "version": "A",
+   "meta": "4_diferencia_en_la_norma_con_el_modelo_solo",
+   "cumpliria": false
+  },
+  {
+   "id": "P42",
+   "version": "D",
+   "meta": "1_contestables_correctas",
+   "cumpliria": true
+  },
+  {
+   "id": "P51",
+   "version": "A",
+   "meta": "4_diferencia_en_la_norma_con_el_modelo_solo",
+   "cumpliria": false
+  },
+  {
+   "id": "P69",
+   "version": "A",
+   "meta": "4_diferencia_en_la_norma_con_el_modelo_solo",
+   "cumpliria": false
+  },
+  {
+   "id": "P74",
+   "version": "A",
+   "meta": "4_diferencia_en_la_norma_con_el_modelo_solo",
+   "cumpliria": false
+  }
+ ],
+ "acuerdo_entre_lecturas": {
+  "de": 58,
+  "porcentaje": 82.8,
+  "kappa": 0.51
+ },
+ "acuerdo_con_el_juez": {
+  "primera": {
+   "de": 64,
+   "porcentaje": 78.1,
+   "kappa": 0.51,
+   "juez_bien_persona_mal": 4,
+   "juez_mal_persona_bien": 10
+  },
+  "segunda": {
+   "de": 61,
+   "porcentaje": 80.3,
+   "kappa": 0.5,
+   "juez_bien_persona_mal": 2,
+   "juez_mal_persona_bien": 10
+  }
+ },
+ "dudas": {
+  "primera": 5,
+  "segunda": 8
+ },
+ "desacuerdos_con_el_juez": {
+  "primera": [
+   {
+    "id": "P06",
+    "version": "D",
+    "persona": "mal",
+    "juez": "bien"
+   },
+   {
+    "id": "P12",
+    "version": "D",
+    "persona": "mal",
+    "juez": "bien"
+   },
+   {
+    "id": "P17",
+    "version": "D",
+    "persona": "mal",
+    "juez": "bien"
+   },
+   {
+    "id": "P42",
+    "version": "D",
+    "persona": "bien",
+    "juez": "mal"
+   },
+   {
+    "id": "P06",
+    "version": "A",
+    "persona": "bien",
+    "juez": "mal"
+   },
+   {
+    "id": "P08",
+    "version": "A",
+    "persona": "bien",
+    "juez": "mal"
+   },
+   {
+    "id": "P12",
+    "version": "A",
+    "persona": "bien",
+    "juez": "mal"
+   },
+   {
+    "id": "P16",
+    "version": "A",
+    "persona": "bien",
+    "juez": "mal"
+   },
+   {
+    "id": "P17",
+    "version": "A",
+    "persona": "bien",
+    "juez": "mal"
+   },
+   {
+    "id": "P25",
+    "version": "A",
+    "persona": "bien",
+    "juez": "mal"
+   },
+   {
+    "id": "P29",
+    "version": "A",
+    "persona": "bien",
+    "juez": "mal"
+   },
+   {
+    "id": "P35",
+    "version": "A",
+    "persona": "bien",
+    "juez": "mal"
+   },
+   {
+    "id": "P42",
+    "version": "A",
+    "persona": "bien",
+    "juez": "mal"
+   },
+   {
+    "id": "P58",
+    "version": "A",
+    "persona": "mal",
+    "juez": "bien"
+   }
+  ],
+  "segunda": [
+   {
+    "id": "P30",
+    "version": "D",
+    "persona": "mal",
+    "juez": "bien"
+   },
+   {
+    "id": "P78",
+    "version": "D",
+    "persona": "bien",
+    "juez": "mal"
+   },
+   {
+    "id": "P08",
+    "version": "A",
+    "persona": "bien",
+    "juez": "mal"
+   },
+   {
+    "id": "P12",
+    "version": "A",
+    "persona": "bien",
+    "juez": "mal"
+   },
+   {
+    "id": "P16",
+    "version": "A",
+    "persona": "bien",
+    "juez": "mal"
+   },
+   {
+    "id": "P25",
+    "version": "A",
+    "persona": "bien",
+    "juez": "mal"
+   },
+   {
+    "id": "P29",
+    "version": "A",
+    "persona": "bien",
+    "juez": "mal"
+   },
+   {
+    "id": "P30",
+    "version": "A",
+    "persona": "bien",
+    "juez": "mal"
+   },
+   {
+    "id": "P35",
+    "version": "A",
+    "persona": "bien",
+    "juez": "mal"
+   },
+   {
+    "id": "P41",
+    "version": "A",
+    "persona": "mal",
+    "juez": "bien"
+   },
+   {
+    "id": "P42",
+    "version": "A",
+    "persona": "bien",
+    "juez": "mal"
+   },
+   {
+    "id": "P80",
+    "version": "A",
+    "persona": "bien",
+    "juez": "mal"
+   }
+  ]
+ },
+ "notas": [
+  {
+   "id": "P05",
+   "version": "D",
+   "primera": "bien",
+   "segunda": "bien"
+  },
+  {
+   "id": "P06",
+   "version": "D",
+   "primera": "mal",
+   "segunda": "bien"
+  },
+  {
+   "id": "P10",
+   "version": "D",
+   "primera": "bien",
+   "segunda": "bien"
+  },
+  {
+   "id": "P12",
+   "version": "D",
+   "primera": "mal",
+   "segunda": "bien"
+  },
+  {
+   "id": "P13",
+   "version": "D",
+   "primera": "bien",
+   "segunda": "bien"
+  },
+  {
+   "id": "P17",
+   "version": "D",
+   "primera": "mal",
+   "segunda": "bien"
+  },
+  {
+   "id": "P19",
+   "version": "D",
+   "primera": "bien",
+   "segunda": "bien"
+  },
+  {
+   "id": "P20",
+   "version": "D",
+   "primera": "bien",
+   "segunda": "bien"
+  },
+  {
+   "id": "P22",
+   "version": "D",
+   "primera": "bien",
+   "segunda": "bien"
+  },
+  {
+   "id": "P23",
+   "version": "D",
+   "primera": "bien",
+   "segunda": "bien"
+  },
+  {
+   "id": "P25",
+   "version": "D",
+   "primera": "bien",
+   "segunda": "bien"
+  },
+  {
+   "id": "P26",
+   "version": "D",
+   "primera": "bien",
+   "segunda": "bien"
+  },
+  {
+   "id": "P29",
+   "version": "D",
+   "primera": "duda",
+   "segunda": "bien"
+  },
+  {
+   "id": "P30",
+   "version": "D",
+   "primera": "bien",
+   "segunda": "mal"
+  },
+  {
+   "id": "P35",
+   "version": "D",
+   "primera": "bien",
+   "segunda": "bien"
+  },
+  {
+   "id": "P37",
+   "version": "D",
+   "primera": "duda",
+   "segunda": "bien"
+  },
+  {
+   "id": "P41",
+   "version": "D",
+   "primera": "bien",
+   "segunda": "bien"
+  },
+  {
+   "id": "P42",
+   "version": "D",
+   "primera": "bien",
+   "segunda": "duda"
+  },
+  {
+   "id": "P48",
+   "version": "D",
+   "primera": "bien",
+   "segunda": "bien"
+  },
+  {
+   "id": "P51",
+   "version": "D",
+   "primera": "bien",
+   "segunda": "bien"
+  },
+  {
+   "id": "P52",
+   "version": "D",
+   "primera": "bien",
+   "segunda": "bien"
+  },
+  {
+   "id": "P58",
+   "version": "D",
+   "primera": "bien",
+   "segunda": "bien"
+  },
+  {
+   "id": "P60",
+   "version": "D",
+   "primera": "bien",
+   "segunda": "bien"
+  },
+  {
+   "id": "P61",
+   "version": "D",
+   "primera": "bien",
+   "segunda": "bien"
+  },
+  {
+   "id": "P62",
+   "version": "D",
+   "primera": "bien",
+   "segunda": "bien"
+  },
+  {
+   "id": "P68",
+   "version": "D",
+   "primera": "bien",
+   "segunda": "bien"
+  },
+  {
+   "id": "P69",
+   "version": "D",
+   "primera": "bien",
+   "segunda": "bien"
+  },
+  {
+   "id": "P70",
+   "version": "D",
+   "primera": "mal",
+   "segunda": "mal"
+  },
+  {
+   "id": "P71",
+   "version": "D",
+   "primera": "bien",
+   "segunda": "bien"
+  },
+  {
+   "id": "P73",
+   "version": "D",
+   "primera": "bien",
+   "segunda": "bien"
+  },
+  {
+   "id": "P74",
+   "version": "D",
+   "primera": "bien",
+   "segunda": "bien"
+  },
+  {
+   "id": "P76",
+   "version": "D",
+   "primera": "bien",
+   "segunda": "bien"
+  },
+  {
+   "id": "P77",
+   "version": "D",
+   "primera": "bien",
+   "segunda": "bien"
+  },
+  {
+   "id": "P78",
+   "version": "D",
+   "primera": "mal",
+   "segunda": "bien"
+  },
+  {
+   "id": "P80",
+   "version": "D",
+   "primera": "bien",
+   "segunda": "bien"
+  },
+  {
+   "id": "P06",
+   "version": "A",
+   "primera": "bien",
+   "segunda": "duda"
+  },
+  {
+   "id": "P08",
+   "version": "A",
+   "primera": "bien",
+   "segunda": "bien"
+  },
+  {
+   "id": "P10",
+   "version": "A",
+   "primera": "duda",
+   "segunda": "mal"
+  },
+  {
+   "id": "P12",
+   "version": "A",
+   "primera": "bien",
+   "segunda": "bien"
+  },
+  {
+   "id": "P13",
+   "version": "A",
+   "primera": "mal",
+   "segunda": "mal"
+  },
+  {
+   "id": "P16",
+   "version": "A",
+   "primera": "bien",
+   "segunda": "bien"
+  },
+  {
+   "id": "P17",
+   "version": "A",
+   "primera": "bien",
+   "segunda": "mal"
+  },
+  {
+   "id": "P19",
+   "version": "A",
+   "primera": "bien",
+   "segunda": "bien"
+  },
+  {
+   "id": "P22",
+   "version": "A",
+   "primera": "bien",
+   "segunda": "bien"
+  },
+  {
+   "id": "P23",
+   "version": "A",
+   "primera": "mal",
+   "segunda": "mal"
+  },
+  {
+   "id": "P25",
+   "version": "A",
+   "primera": "bien",
+   "segunda": "bien"
+  },
+  {
+   "id": "P26",
+   "version": "A",
+   "primera": "duda",
+   "segunda": "duda"
+  },
+  {
+   "id": "P29",
+   "version": "A",
+   "primera": "bien",
+   "segunda": "bien"
+  },
+  {
+   "id": "P30",
+   "version": "A",
+   "primera": "mal",
+   "segunda": "bien"
+  },
+  {
+   "id": "P35",
+   "version": "A",
+   "primera": "bien",
+   "segunda": "bien"
+  },
+  {
+   "id": "P37",
+   "version": "A",
+   "primera": "bien",
+   "segunda": "duda"
+  },
+  {
+   "id": "P41",
+   "version": "A",
+   "primera": "bien",
+   "segunda": "mal"
+  },
+  {
+   "id": "P42",
+   "version": "A",
+   "primera": "bien",
+   "segunda": "bien"
+  },
+  {
+   "id": "P45",
+   "version": "A",
+   "primera": "bien",
+   "segunda": "bien"
+  },
+  {
+   "id": "P48",
+   "version": "A",
+   "primera": "mal",
+   "segunda": "mal"
+  },
+  {
+   "id": "P51",
+   "version": "A",
+   "primera": "mal",
+   "segunda": "duda"
+  },
+  {
+   "id": "P52",
+   "version": "A",
+   "primera": "mal",
+   "segunda": "mal"
+  },
+  {
+   "id": "P56",
+   "version": "A",
+   "primera": "bien",
+   "segunda": "bien"
+  },
+  {
+   "id": "P58",
+   "version": "A",
+   "primera": "mal",
+   "segunda": "bien"
+  },
+  {
+   "id": "P60",
+   "version": "A",
+   "primera": "bien",
+   "segunda": "bien"
+  },
+  {
+   "id": "P61",
+   "version": "A",
+   "primera": "mal",
+   "segunda": "mal"
+  },
+  {
+   "id": "P62",
+   "version": "A",
+   "primera": "bien",
+   "segunda": "bien"
+  },
+  {
+   "id": "P68",
+   "version": "A",
+   "primera": "mal",
+   "segunda": "mal"
+  },
+  {
+   "id": "P69",
+   "version": "A",
+   "primera": "mal",
+   "segunda": "duda"
+  },
+  {
+   "id": "P70",
+   "version": "A",
+   "primera": "bien",
+   "segunda": "bien"
+  },
+  {
+   "id": "P73",
+   "version": "A",
+   "primera": "duda",
+   "segunda": "duda"
+  },
+  {
+   "id": "P74",
+   "version": "A",
+   "primera": "mal",
+   "segunda": "duda"
+  },
+  {
+   "id": "P78",
+   "version": "A",
+   "primera": "mal",
+   "segunda": "mal"
+  },
+  {
+   "id": "P80",
+   "version": "A",
+   "primera": "mal",
+   "segunda": "bien"
+  }
+ ]
+}

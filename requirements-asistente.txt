@@ -1,0 +1,3 @@
+# Fase 3: leer la norma (las pruebas no lo necesitan)
+pdfplumber==0.11.11
+requests==2.34.2  # llamadas a los modelos

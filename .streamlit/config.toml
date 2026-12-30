@@ -1,0 +1,11 @@
+[browser]
+gatherUsageStats = false  # no enviar datos de uso a Streamlit
+
+[server]
+address = "localhost"  # solo se ve en esta computadora
+
+[client]
+toolbarMode = "minimal"  # sin menu ni boton de publicar
+
+[theme]
+baseFontSize = 19  # para que se lea tambien en una captura reducida

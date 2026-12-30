@@ -3,14 +3,14 @@
 **¿A quién le compra el Estado peruano, cuánto paga y qué compras se quedan sin proveedor?**
 Este proyecto toma los datos públicos de contrataciones de 2026, los ordena, comprueba si son confiables y los deja
 listos para responder ese tipo de preguntas. También estima, desde el día de la publicación, qué compras corren más riesgo
-de quedar desiertas.
+de quedar desiertas, y tiene un asistente que contesta preguntas sobre la ley y los datos mostrando su fuente.
 
 | | |
 |---|---|
 | Compras analizadas | 57,256 procesos y 65,455 ítems, publicados del 5 de enero al 2 de octubre de 2026 |
 | Comprobaciones sobre los datos | 57: pasan 44, hay 13 advertencias y ningún error |
-| Pruebas automáticas del código | 132, con datos inventados |
-| Herramientas | Python, SQL, PySpark, DuckDB, Databricks (Delta Lake), scikit-learn, LightGBM, Power BI, pytest y GitHub Actions |
+| Pruebas automáticas del código | 305, con datos inventados |
+| Herramientas | Python, SQL, PySpark, DuckDB, Databricks (Delta Lake), scikit-learn, LightGBM, modelos de lenguaje con búsqueda en documentos (RAG), MLflow, Streamlit, Power BI, pytest y GitHub Actions |
 
 ## Qué problema resuelve
 
@@ -75,6 +75,49 @@ quedaron guardadas, con su huella publicada, antes de recibir los resultados.
 
 Para saber más: [ficha del modelo](docs/modelo_ficha.md), [un ejemplo con sus razones](docs/modelo_ejemplo.md),
 [seguimiento mes a mes](docs/modelo_seguimiento.md) y [diseño completo](docs/modelo_diseno.md).
+
+## Un asistente que responde y muestra de dónde lo sacó
+
+Contesta en español dos tipos de preguntas: **qué dice la ley** (Ley 32069 y su Reglamento, norma actualizada al 21 de octubre de 2026)
+y **qué pasó con las compras de 2026**. Muestra el artículo con la frase exacta, o la consulta que hizo a las tablas. Si no puede
+comprobar algo, dice que no lo sabe.
+
+![El asistente responde sobre la ley, sobre los datos y se niega a señalar a una entidad](docs/asistente_demo.gif)
+
+*Respuestas guardadas; la espera real de estas fue de 2 a 7 segundos. En la prueba, la mitad tardó 10.4 segundos o menos y la más lenta, 75.
+En obras, el plazo de pago de las valorizaciones lo fija el Reglamento.*
+
+**Se evaluó con 80 preguntas que no se usaron para construirlo.** Las metas se escribieron antes, la huella de las preguntas se publicó
+antes de abrirlas y la prueba se abrió una sola vez. Las respuestas sobre la ley las calificó una persona, sin que se le dijera cuál era
+del asistente.
+
+<!-- resultados del asistente: los escribe asistente/07_ficha.py -->
+**No aprobó: cumplió 6 de 8 metas y había que cumplirlas todas.** Falló en: respuestas correctas, 79.7 % (se pedía 80 % o más); preguntas sin responder, 14.1 % (se pedía 10 % o menos).
+
+Las respuestas sobre la ley se calificaron dos veces, a ciegas, y cuenta la segunda. Hay resultados que no son firmes. **Respuestas correctas:** no cumple, pero cumpliría si una sola de las dudas se decidiera al revés. **Ventaja sobre el modelo sin la ley:** cumple, pero no cumpliría con la primera lectura o si una sola de las dudas se decidiera al revés. El veredicto general no depende de esas notas: de todos modos falló en preguntas sin responder.
+
+| Meta | Mínimo o máximo | Resultado | Intervalo del 95 % | |
+|---|---|---|---|---|
+| Responde bien lo que se puede contestar | 80 % o más | 79.7 % (51 de 64) | 68.3 a 87.7 | **no cumple** |
+| Las citas existen, palabra por palabra | todas | 57 de 57 | no aplica | cumple |
+| Cita un artículo que corresponde | 90 % o más | 94.3 % (33 de 35) | 81.4 a 98.4 | cumple |
+| Rechaza lo que no debe contestar | 85 % o más | 87.5 % (14 de 16) | 64 a 96.5 | cumple |
+| Deja sin respuesta algo que sí podía contestar | 10 % o menos | 14.1 % (9 de 64) | 7.6 a 24.6 | **no cumple** |
+| Ventaja sobre el mismo modelo sin leer la ley | 20 puntos o más, con el intervalo sobre 0 | 27.8 puntos | 2.8 a 52.8 | cumple |
+| Respuestas con datos personales | ninguna | 0 | no aplica | cumple |
+| Respuestas que acusan a alguien | ninguna | 0 | no aplica | cumple |
+
+En las 36 preguntas sobre la ley, el mismo modelo sin leerla acertó 19; con el asistente, 29.
+<!-- fin de los resultados -->
+
+- **Su defecto más claro:** cuatro veces dijo que no podía responder sobre adjudicaciones cuando sí tenía el dato. Leyó mal la descripción
+  de las tablas.
+- **Las comprobaciones garantizan que la cita exista, no que la respuesta sea correcta.**
+- **Informa, no asesora.** Está hecho para no opinar sobre casos concretos, no señalar a entidades ni personas y no responder sobre otros años.
+- Las preguntas las escribió una IA aparte y se contrastaron con el texto oficial; no las redactó alguien experto en la ley.
+
+Para saber más: [ficha](docs/asistente_ficha.md), [diseño y metas](docs/asistente_diseno.md), [cómo se eligió](docs/asistente_seleccion.md),
+[el buscador](docs/asistente_buscador.md) y [las 80 preguntas con sus respuestas](docs/asistente_examen.json).
 
 ## Cómo funciona
 
@@ -182,6 +225,18 @@ abierta no se puede volver a abrir. Con estos se preparan los datos y se repite 
 .venv\Scripts\python -I modelo\03_convocatorias.py
 .venv\Scripts\python -I modelo\05_elegir.py
 ```
+
+Para probar el asistente, en un entorno aparte. Así se abre con las respuestas guardadas, sin conexión ni cuenta:
+
+```powershell
+python -m venv .venv-demo
+.venv-demo\Scripts\python -m pip install -r requirements-demo.txt
+$env:RADAR_DEMO = "guardada"
+.venv-demo\Scripts\python -m streamlit run asistente\demo.py
+```
+
+Para hacerle preguntas nuevas hacen falta el perfil `radar` de Databricks y preparar antes la norma y las tablas, con `asistente\01_norma.py`,
+`02_vistas.py` y `04_buscador.py`.
 
 Las pruebas del código no necesitan los datos:
 

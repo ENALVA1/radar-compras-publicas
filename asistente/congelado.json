@@ -1,0 +1,25 @@
+{
+ "congelado_utc": "2026-12-29T12:37:54+00:00",
+ "archivos": {
+  "agente.py": "b3f102f70a5600cd2d3ca6a3919c0f15546c313e74886fdd2db94337e1abcf41",
+  "comprobaciones.py": "65627c6aca43497cfbe2f5c147226139a088a05813501ec1bc18965260f3529d",
+  "modelo.py": "3888b19d556a117e491bb17d640b09a43f2e146f522288daf5fe2b848bb56775",
+  "diccionario.md": "f1427786e7ab792beb5ddc8b29b1cbf8a6595f0fda8407b51bce10871831c3ac",
+  "04_buscador.py": "9478fc57188171dae780cd6b0b7a18817fe08e34d857fa78cd6dbe6963238468",
+  "05_evaluar.py": "ed76a6b3d4bc3442bb17f5e4db89d3390243ec58d7e91a6dc3b5176afc0b88fd",
+  "examen.py": "a694c5653e8c050681f72151997533f5d89d3c7ca33d4515c1fb7beb24b90b4b",
+  "data/norma/norma.json": "58ff922266dc61336a1dad2dcbb5cca5884127c8274eb105802643f2ed5ac59d",
+  "data/asistente/vectores.npz": "63f523df32570928882dc6d9f075a688e5125bc5780f5bc3c6f6c6e82a8309d0",
+  "data/asistente/asistente.duckdb": "af62e76552f2e276530851d1e1ddd174b6d8924c9be96d81d7d1e33690e8800d",
+  "data/processed/radar.duckdb": "469fa50a47e7cf90ebbc7e8d3c6a52d88f64e478bfc1b146926ef17826469a2f"
+ },
+ "modelo": "databricks-gpt-oss-120b",
+ "juez": "databricks-qwen3-next-80b-a3b-instruct",
+ "modelo_de_significado": "databricks-qwen3-embedding-0-6b",
+ "parametros": {
+  "temperatura": 0,
+  "pasos": 6,
+  "tokens": 45000,
+  "articulos": 10
+ }
+}

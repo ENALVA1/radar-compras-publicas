@@ -1,0 +1,273 @@
+{
+ "con_reformulacion": {
+  "databricks-gpt-oss-20b": {
+   "reformulada": {
+    "entre_los_5_primeros": 17,
+    "entre_los_10_primeros": 22,
+    "entre_los_20_primeros": 26,
+    "preguntas": 28,
+    "mrr": 0.567
+   },
+   "las_dos": {
+    "entre_los_5_primeros": 20,
+    "entre_los_10_primeros": 25,
+    "entre_los_20_primeros": 27,
+    "preguntas": 28,
+    "mrr": 0.582
+   }
+  },
+  "databricks-gpt-oss-120b": {
+   "reformulada": {
+    "entre_los_5_primeros": 24,
+    "entre_los_10_primeros": 26,
+    "entre_los_20_primeros": 26,
+    "preguntas": 28,
+    "mrr": 0.659
+   },
+   "las_dos": {
+    "entre_los_5_primeros": 25,
+    "entre_los_10_primeros": 26,
+    "entre_los_20_primeros": 26,
+    "preguntas": 28,
+    "mrr": 0.633
+   }
+  },
+  "databricks-qwen3-next-80b-a3b-instruct": {
+   "reformulada": {
+    "entre_los_5_primeros": 21,
+    "entre_los_10_primeros": 23,
+    "entre_los_20_primeros": 26,
+    "preguntas": 28,
+    "mrr": 0.679
+   },
+   "las_dos": {
+    "entre_los_5_primeros": 23,
+    "entre_los_10_primeros": 26,
+    "entre_los_20_primeros": 27,
+    "preguntas": 28,
+    "mrr": 0.679
+   }
+  },
+  "databricks-llama-4-maverick": {
+   "reformulada": {
+    "entre_los_5_primeros": 24,
+    "entre_los_10_primeros": 24,
+    "entre_los_20_primeros": 24,
+    "preguntas": 28,
+    "mrr": 0.765
+   },
+   "las_dos": {
+    "entre_los_5_primeros": 22,
+    "entre_los_10_primeros": 25,
+    "entre_los_20_primeros": 27,
+    "preguntas": 28,
+    "mrr": 0.676
+   }
+  }
+ },
+ "modelo_de_significado": "databricks-qwen3-embedding-0-6b",
+ "fragmentos": 1924,
+ "resultados": {
+  "palabras": {
+   "entre_los_5_primeros": 7,
+   "entre_los_10_primeros": 10,
+   "entre_los_20_primeros": 12,
+   "preguntas": 28,
+   "mrr": 0.183,
+   "segundos": 0.002
+  },
+  "significado": {
+   "entre_los_5_primeros": 21,
+   "entre_los_10_primeros": 22,
+   "entre_los_20_primeros": 25,
+   "preguntas": 28,
+   "mrr": 0.561,
+   "segundos": 0.265
+  },
+  "mezcla": {
+   "entre_los_5_primeros": 15,
+   "entre_los_10_primeros": 18,
+   "entre_los_20_primeros": 23,
+   "preguntas": 28,
+   "mrr": 0.42,
+   "segundos": 0.267
+  }
+ },
+ "diferencia_de_acierto_contra_palabras": {
+  "significado": [
+   50.0,
+   28.6,
+   71.4
+  ],
+  "mezcla": [
+   28.6,
+   14.3,
+   46.4
+  ]
+ },
+ "significado_segun_la_instruccion": {
+  "ninguna": {
+   "entre_los_5_primeros": 21,
+   "entre_los_10_primeros": 22,
+   "entre_los_20_primeros": 25,
+   "preguntas": 28,
+   "mrr": 0.561
+  },
+  "neutra": {
+   "entre_los_5_primeros": 20,
+   "entre_los_10_primeros": 23,
+   "entre_los_20_primeros": 26,
+   "preguntas": 28,
+   "mrr": 0.578
+  },
+  "del_tema": {
+   "entre_los_5_primeros": 15,
+   "entre_los_10_primeros": 17,
+   "entre_los_20_primeros": 20,
+   "preguntas": 28,
+   "mrr": 0.427
+  }
+ },
+ "puesto_del_primer_articulo_correcto": {
+  "N01": {
+   "palabras": 24,
+   "significado": 3,
+   "mezcla": 4
+  },
+  "N02": {
+   "palabras": 178,
+   "significado": 55,
+   "mezcla": 88
+  },
+  "N03": {
+   "palabras": 174,
+   "significado": 19,
+   "mezcla": 64
+  },
+  "N04": {
+   "palabras": 3,
+   "significado": 1,
+   "mezcla": 1
+  },
+  "N05": {
+   "palabras": 4,
+   "significado": 5,
+   "mezcla": 1
+  },
+  "N06": {
+   "palabras": 49,
+   "significado": 1,
+   "mezcla": 6
+  },
+  "N07": {
+   "palabras": 8,
+   "significado": 1,
+   "mezcla": 1
+  },
+  "N08": {
+   "palabras": 181,
+   "significado": 4,
+   "mezcla": 18
+  },
+  "N09": {
+   "palabras": 18,
+   "significado": 2,
+   "mezcla": 8
+  },
+  "N10": {
+   "palabras": 433,
+   "significado": 2,
+   "mezcla": 37
+  },
+  "N11": {
+   "palabras": 2,
+   "significado": 1,
+   "mezcla": 1
+  },
+  "N12": {
+   "palabras": 1,
+   "significado": 1,
+   "mezcla": 1
+  },
+  "N13": {
+   "palabras": 11,
+   "significado": 1,
+   "mezcla": 1
+  },
+  "N14": {
+   "palabras": 402,
+   "significado": 14,
+   "mezcla": 50
+  },
+  "N15": {
+   "palabras": 30,
+   "significado": 2,
+   "mezcla": 3
+  },
+  "N16": {
+   "palabras": 23,
+   "significado": 1,
+   "mezcla": 2
+  },
+  "N17": {
+   "palabras": 32,
+   "significado": 15,
+   "mezcla": 13
+  },
+  "N18": {
+   "palabras": 31,
+   "significado": 2,
+   "mezcla": 5
+  },
+  "N19": {
+   "palabras": 218,
+   "significado": 1,
+   "mezcla": 19
+  },
+  "N20": {
+   "palabras": 9,
+   "significado": 1,
+   "mezcla": 1
+  },
+  "N21": {
+   "palabras": 208,
+   "significado": 38,
+   "mezcla": 75
+  },
+  "N22": {
+   "palabras": 132,
+   "significado": 1,
+   "mezcla": 9
+  },
+  "N23": {
+   "palabras": 105,
+   "significado": 2,
+   "mezcla": 13
+  },
+  "N24": {
+   "palabras": 7,
+   "significado": 6,
+   "mezcla": 3
+  },
+  "N25": {
+   "palabras": 4,
+   "significado": 2,
+   "mezcla": 1
+  },
+  "N26": {
+   "palabras": 1,
+   "significado": 1,
+   "mezcla": 1
+  },
+  "N27": {
+   "palabras": 145,
+   "significado": 2,
+   "mezcla": 16
+  },
+  "N28": {
+   "palabras": 1,
+   "significado": 33,
+   "mezcla": 3
+  }
+ }
+}
