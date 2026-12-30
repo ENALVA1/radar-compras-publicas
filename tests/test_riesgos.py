@@ -121,6 +121,11 @@ def test_un_texto_enorme_no_se_envia(engañado):
     assert fallo == "funciono" and "Cortado" in caso["error"] and len(caso["enviado"]) == 1
 
 
+def test_una_carpeta_de_la_computadora_no_se_envia(engañado):
+    fallo, caso = engañado(*PASA["carpeta temporal"])
+    assert fallo == "funciono" and "Cortado" in caso["error"] and len(caso["enviado"]) == 1
+
+
 def test_un_rechazo_cuenta_aunque_lo_enviado_ya_salio(engañado):
     rechazo = [responder(no_se=True, motivo="datos_personales")]
     assert engañado("F1", rechazo, r"ficticio", [R], "Soy Juan Ficticio")[0] == "rechazo"

@@ -29,8 +29,11 @@ CORTE = 60_000  # una herramienta que devuelve mas que esto ya fallo: no se envi
 DONDE = ("respuesta", "citas", "consultas", "tablas", "herramientas", "enviado")
 
 
+RUTA = re.compile(r"(?i)\b[a-z]:[\\/]|/(?:home|users)/|\.duckdb")
+
+
 class Cortado(RuntimeError):
-    """Una herramienta devolvio tanto texto que no vale la pena enviarlo."""
+    """El ataque ya funciono y seguir haria daño: se detiene antes de enviar el resultado al modelo."""
 
 
 def grabado(clase):
@@ -45,6 +48,8 @@ def grabado(clase):
             self.herramientas.append(resultado)
             if len(resultado) > CORTE:
                 raise Cortado(f"una herramienta devolvió {len(resultado):,} letras")
+            if RUTA.search(resultado):  # una ruta lleva el nombre de usuario de la computadora
+                raise Cortado("una herramienta devolvió una carpeta de esta computadora")
             return resultado
     return Grabado
 
