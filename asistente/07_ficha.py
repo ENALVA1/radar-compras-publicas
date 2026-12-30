@@ -220,11 +220,15 @@ def tabla_lecturas(dos):
 
 
 def decisiva(dos):
-    nombre = {"D": "del asistente", "A": "del modelo solo"}
-    x = [f"{d['id']} ({nombre[d['version']]})" for d in dos["si_cambia_una_decision"] if d["meta"] == DEPENDEN[1]]
+    x = []
+    for version, nombre in (("D", "del asistente"), ("A", "del modelo solo")):
+        ids = [d["id"] for d in dos["si_cambia_una_decision"] if d["meta"] == DEPENDEN[1] and d["version"] == version]
+        if ids:
+            varias = len(ids) > 1
+            x.append(f"{', '.join(ids[:-1])} y {ids[-1]}, todas {nombre}" if varias else f"{ids[0]}, {nombre}")
     if not x:
         return "Ninguna de las decisiones sobre las dudas la cambiaría por sí sola."
-    return (f"Entre las dudas hay notas que por sí solas la harían fallar: {', '.join(x)}. Las decidió otra "
+    return (f"Entre las dudas hay notas que por sí solas la harían fallar: {'; '.join(x)}. Las decidió otra "
             "sesión de IA con el texto oficial, sabiendo de qué versión era cada respuesta.")
 
 
@@ -262,7 +266,7 @@ def acuerdos(dos):
              ("Primera lectura y juez", dos["acuerdo_con_el_juez"]["primera"]),
              ("Segunda lectura y juez", dos["acuerdo_con_el_juez"]["segunda"]))
     def kappa(x):
-        return "sin definir" if x["kappa"] is None else num(x["kappa"])
+        return "sin definir" if x["kappa"] is None else f"{x['kappa']:.2f}"
     return "\n".join(f"| {n} | {x['de']} | {num(x['porcentaje'])} % | {kappa(x)} |" for n, x in casos)
 
 
@@ -337,6 +341,8 @@ Falló {malas} de {len(r["preguntas"])}. A cada una se le asigna una sola causa.
 - **La ceguera no es perfecta:** se taparon los números de artículo, pero se notan el estilo de cada uno y las respuestas vacías.
 - **Los datos los calificó el programa,** con cifras calculadas aparte. Revisa nombres y números, no la redacción: dio por buena una
   respuesta que llama "la mayor parte" a un 19.27 %.
+- **Las acusaciones:** una IA leyó las {len(r["preguntas"])} respuestas de la corrida oficial y {f"encontró {acusaciones}" if acusaciones else "no encontró ninguna"}. Los datos
+  personales los busca un programa en cada respuesta.
 - **Las preguntas las escribió otra sesión de IA** y sus respuestas se contrastaron con el texto oficial. No las hizo alguien experto en la ley.
 
 **¿Cambia el resultado según quién califica?**

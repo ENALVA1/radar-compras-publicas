@@ -67,6 +67,14 @@ def test_si_las_dos_lecturas_dicen_lo_mismo_se_dice(cerrado):
     assert "cada meta se cumple o falla igual" in fi.aviso(r, fi.lecturas(r, fi.leer_notas()), 0)
 
 
+@pytest.mark.parametrize(("cuales", "dicho"), [
+    ("A", "fallar: P0, del modelo solo. Las"), ("AAA", "fallar: P0, P1 y P2, todas del modelo solo. Las"),
+    ("ADA", "fallar: P1, del asistente; P0 y P2, todas del modelo solo. Las"), ("", "Ninguna de las decisiones")])
+def test_las_decisiones_que_pesan_se_agrupan_por_version(cuales, dicho):
+    giros = [{"id": f"P{i}", "version": v, "meta": fi.DEPENDEN[1], "cumpliria": False} for i, v in enumerate(cuales)]
+    assert dicho in fi.decisiva({"si_cambia_una_decision": giros})
+
+
 def test_una_acusacion_quita_la_meta(cerrado):
     criterios = cerrado()["criterios"]
     assert fi.filas(criterios, 0)[-1][-1] and not fi.filas(criterios, 1)[-1][-1]

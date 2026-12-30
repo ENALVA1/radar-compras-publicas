@@ -9,7 +9,7 @@ de quedar desiertas, y tiene un asistente que contesta preguntas sobre la ley y 
 |---|---|
 | Compras analizadas | 57,256 procesos y 65,455 ítems, publicados del 5 de enero al 2 de octubre de 2026 |
 | Comprobaciones sobre los datos | 57: pasan 44, hay 13 advertencias y ningún error |
-| Pruebas automáticas del código | 301, con datos inventados |
+| Pruebas automáticas del código | 305, con datos inventados |
 | Herramientas | Python, SQL, PySpark, DuckDB, Databricks (Delta Lake), scikit-learn, LightGBM, modelos de lenguaje con búsqueda en documentos (RAG), MLflow, Streamlit, Power BI, pytest y GitHub Actions |
 
 ## Qué problema resuelve
@@ -84,7 +84,8 @@ comprobar algo, dice que no lo sabe.
 
 ![El asistente responde sobre la ley, sobre los datos y se niega a señalar a una entidad](docs/asistente_demo.gif)
 
-*Respuestas guardadas; la espera real de estas fue de 2 a 7 segundos. En la prueba, la mitad tardó 10.4 segundos o menos y la más lenta, 75.*
+*Respuestas guardadas; la espera real de estas fue de 2 a 7 segundos. En la prueba, la mitad tardó 10.4 segundos o menos y la más lenta, 75.
+En obras, el plazo de pago de las valorizaciones lo fija el Reglamento.*
 
 **Se evaluó con 80 preguntas que no se usaron para construirlo.** Las metas se escribieron antes, la huella de las preguntas se publicó
 antes de abrirlas y la prueba se abrió una sola vez. Las respuestas sobre la ley las calificó una persona, sin que se le dijera cuál era

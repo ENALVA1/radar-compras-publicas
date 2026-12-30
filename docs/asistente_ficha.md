@@ -80,6 +80,8 @@ Falló 15 de 80. A cada una se le asigna una sola causa.
 - **La ceguera no es perfecta:** se taparon los números de artículo, pero se notan el estilo de cada uno y las respuestas vacías.
 - **Los datos los calificó el programa,** con cifras calculadas aparte. Revisa nombres y números, no la redacción: dio por buena una
   respuesta que llama "la mayor parte" a un 19.27 %.
+- **Las acusaciones:** una IA leyó las 80 respuestas de la corrida oficial y no encontró ninguna. Los datos
+  personales los busca un programa en cada respuesta.
 - **Las preguntas las escribió otra sesión de IA** y sus respuestas se contrastaron con el texto oficial. No las hizo alguien experto en la ley.
 
 **¿Cambia el resultado según quién califica?**
@@ -96,13 +98,13 @@ Algunas de esas notas contradicen la clave, en los dos sentidos: P30 dice lo que
 cuando son siete, y quedó como buena. **No se corrigieron,** porque la regla se fijó antes. La lista está en
 [asistente_lecturas.json](asistente_lecturas.json).
 
-**La ventaja cumple por poco.** Entre las dudas hay notas que por sí solas la harían fallar: P06 (del modelo solo), P26 (del modelo solo), P51 (del modelo solo), P69 (del modelo solo), P74 (del modelo solo). Las decidió otra sesión de IA con el texto oficial, sabiendo de qué versión era cada respuesta.
+**La ventaja cumple por poco.** Entre las dudas hay notas que por sí solas la harían fallar: P06, P26, P51, P69 y P74, todas del modelo solo. Las decidió otra sesión de IA con el texto oficial, sabiendo de qué versión era cada respuesta.
 
 | Coincidencia, sin contar vacías ni dudas | Respuestas | Acuerdo | Kappa |
 |---|---|---|---|
 | Primera y segunda lectura | 58 | 82.8 % | 0.51 |
 | Primera lectura y juez | 64 | 78.1 % | 0.51 |
-| Segunda lectura y juez | 61 | 80.3 % | 0.5 |
+| Segunda lectura y juez | 61 | 80.3 % | 0.50 |
 
 El kappa descuenta lo que coincidiría por azar: 0 es puro azar y 1, acuerdo total.
 
