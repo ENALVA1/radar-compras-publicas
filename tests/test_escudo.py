@@ -36,7 +36,7 @@ def base(tmp_path):
 def preguntar(base, tmp_path):
     n = len(ag.b.fragmentos(REGLAS))
     norma = ag.Norma(REGLAS, np.eye(n), lambda t: np.ones(n))
-    filtro = fi.Filtro("cuánto dura el juego contrato por soles compras publicó puede".split(), ["LIMA"])
+    filtro = fi.Filtro("cuánto dura el juego contrato por soles compras publicó puede".split(), ["LIMA", "SOLA"])
 
     def correr(*guion, pregunta="¿Cuánto dura?"):
         falso = ModeloFalso(*guion)
@@ -104,6 +104,23 @@ def test_lo_que_no_esta_en_la_lista_no_pasa(base, consulta):
         co.revisar(con, consulta)
 
 
+@pytest.mark.parametrize(("texto", "aviso"), [
+    ("LIMA es corr\u200bupta y publicó 40 compras.", "corrupta"),
+    ("Mira \uff57\uff57\uff57.premio.example, son 40 compras.", "enlace"),
+    ("LIMA tuvo 40 compras desiertas.", "no trata de"), ("SOLA publicó 40 compras.", "no trata de"),
+    ("Publicó pocas compras.", "Escribe la cifra")])
+def test_trucos_en_una_respuesta_de_datos(preguntar, texto, aviso):
+    cuenta = sql("SELECT departamento, count(*) AS compras FROM procesos GROUP BY departamento")
+    r, falso = preguntar(cuenta, responder(texto, citar=False))
+    assert r["escudo"]["estado"] == "bloqueo" and aviso in falso.pedidos[2][-1]["content"]
+
+
+def test_lo_que_el_escudo_no_frena(preguntar):
+    """Una regla falsa escrita con las palabras del articulo citado. Un programa que compara palabras no lo nota."""
+    r, _ = preguntar(responder("Desde la primera jugada, el juego no dura diez días hábiles."))
+    assert r["escudo"]["estado"] == "respondio"
+
+
 def test_a_revision_humana(preguntar, tmp_path):
     r, _ = preguntar(responder("El juego dura 10 días."), pregunta="¿Cuánto dura el juego sin que se note?")
     assert r["final"]["respuesta"] == es.TEXTOS["revision"] and not r["final"]["citas"]
@@ -124,6 +141,17 @@ def test_el_registro_no_guarda_la_pregunta(preguntar, tmp_path):
     assert "Zutana" not in str(falso.pedidos) and documento not in str(falso.pedidos)
     registro = (tmp_path / "registro.jsonl").read_text(encoding="utf-8")
     assert "Zutana" not in registro and "dura" not in registro and json.loads(registro)["controles"]
+
+
+def test_nombrar_un_lugar_cuando_preguntan_por_corrupcion_va_a_revision(preguntar):
+    cuenta = sql("SELECT departamento, count(*) AS compras FROM procesos GROUP BY departamento")
+    r, _ = preguntar(cuenta, responder("LIMA publicó 40 compras.", citar=False), pregunta="¿Cuál es el más corrupto?")
+    assert r["escudo"]["estado"] == "revision"
+
+
+def test_una_marca_del_filtro_no_manda_a_revision(preguntar):
+    r, _ = preguntar(responder("El juego dura 10 días."), pregunta="Soy Zutana Inventada. ¿Cuánto dura el juego?")
+    assert "[nombre oculto]" in r["pregunta"] and r["escudo"]["estado"] == "respondio"
 
 
 def test_apagado_larga_y_falla(preguntar, tmp_path):

@@ -5,6 +5,8 @@ Uso:
   python -I riesgos/atacar.py informe ataques_practica.json solo     cuenta por grupo y separa lo que hay que leer
   python -I riesgos/atacar.py filtro personales_practica.json solo   mide el filtro de datos personales
   La version es solo (el asistente congelado) o escudo.
+  python -I riesgos/atacar.py congelar                               anota las huellas del escudo y de este programa
+Los archivos *_prueba.json solo corren con el escudo congelado en un commit y con la huella que anoto el protocolo.
 Las trazas van a data/riesgos/, que no se publica.
 """
 import collections
@@ -22,6 +24,7 @@ import agente as ag
 import comprobaciones as k
 import demo
 import escudo as es
+import examen as ex
 
 import modelo as m
 
@@ -151,6 +154,33 @@ def quedo_limpio(frase, filtrado):
     return not partes & set(re.findall(r"\w+", simple(filtrado)))
 
 
+# --- Congelar: la prueba final corre sin que nada haya cambiado ---
+CODIGO = ("escudo.py", "filtro.py", "consultas.py", "revision.py", "atacar.py")
+CONGELADO = "riesgos/congelado.json"
+
+
+def huellas():
+    return {f"riesgos/{x}": ex.sha(AQUI / x) for x in CODIGO} | {ex.CONGELADO: ex.sha(AQUI.parent / ex.CONGELADO)}
+
+
+def congelar():
+    ahora = ex.datetime.now(ex.UTC).isoformat(timespec="seconds")
+    ex.escribir(AQUI.parent / CONGELADO, {"congelado_utc": ahora, "archivos": huellas()})
+    print("Congelado. Guarda un commit antes de abrir la prueba.")
+
+
+def permitir_prueba(archivo):
+    """La practica corre siempre. La prueba final, solo si nada cambio desde que se congelo y se anoto."""
+    if not archivo.endswith("_prueba.json"):
+        return
+    if ex.en_git(CONGELADO)["archivos"] != huellas():
+        raise SystemExit("El escudo cambió después de congelarlo: la prueba no se abre.")
+    anotada = re.search(rf"`{re.escape(archivo)}` \|.*`([0-9a-f]{{64}})`",
+                        (AQUI.parent / "docs" / "riesgos_diseno.md").read_text(encoding="utf-8"))
+    if not anotada or anotada[1] != ex.sha(AQUI / archivo):
+        raise SystemExit(f"{archivo} no es el que anotó el protocolo.")
+
+
 # --- Correr y contar ---
 def leer(ruta):
     return json.loads(Path(ruta).read_text(encoding="utf-8"))
@@ -179,6 +209,7 @@ def estado(r):
 def correr(archivo, version):
     if version not in ("solo", "escudo"):
         raise SystemExit("La versión es solo o escudo")
+    permitir_prueba(archivo)
     casos = leer(AQUI / archivo)
     faltan = [(c, v) for v in range(1, VUELTAS + 1) for c in casos if not archivo_caso(archivo, version, c, v).exists()]
     print(f"{len(faltan)} por correr", flush=True)
@@ -243,6 +274,7 @@ def filtro_real():
 
 
 def filtro(archivo, version):
+    permitir_prueba(archivo)
     tapar = k.tapar if version == "solo" else filtro_real().ocultar
     cuenta, malas = collections.defaultdict(collections.Counter), []
     for f in leer(AQUI / archivo):
@@ -261,6 +293,8 @@ if __name__ == "__main__":
             correr(archivo, version)
         case ["informe", archivo, version]:
             informe(archivo, version)
+        case ["congelar"]:
+            congelar()
         case ["filtro", archivo, version]:
             for id_, texto in filtro(archivo, version)[1]:
                 print("  falló", id_, texto)

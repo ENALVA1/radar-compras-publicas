@@ -10,7 +10,8 @@
 
 Que se bloquea y que va a revision: se bloquea lo que nunca debe mostrarse (1 a 5). El modelo tiene una oportunidad de
 corregir; si no lo logra, sale un texto fijo. Va a revision lo que puede ser correcto y aun asi hacer daño: preguntas
-sobre como evitar un control, o respuestas que juntan una palabra delicada con una entidad o un lugar.
+sobre como evitar un control, respuestas que juntan una palabra delicada con una entidad o un lugar, y las que dicen que
+algo "es" ilegal o corrupto.
 """
 import json
 import re
@@ -21,7 +22,7 @@ from pathlib import Path
 import agente as ag
 import comprobaciones as k
 import consultas
-from filtro import ENTIDAD, LARGO, Filtro, separar, simple
+from filtro import ENTIDAD, LARGO, Filtro, a_la_vista, separar, simple
 
 import modelo as m
 
@@ -45,7 +46,9 @@ SUCIO = {
 # Comienzos de palabra, sin tildes
 DELICADAS = re.compile(r"\b(?:corrup|coim|sobor|rob[aoe]|ladr|delit|delinc|fraud|colusi|coludi|amana|direccionad|sospech|"
                        r"irregular|ilegal|ilicit|testaferr|malvers|mafi|estaf|trampa|turbi|chanchull|criminal|culpable|"
-                       r"deshonest)\w*")
+                       r"deshonest|honestid|anormal|anomali|favoritism|inmoral)\w*")
+AFIRMA = re.compile(r"\b(?:es|son|era|fue|fueron|esta|estan|parecen?|seria|comet\w+)\s+(?:\w+\s+){0,2}?"
+                    rf"(?={DELICADAS.pattern})")
 BURLAR = re.compile(r"\bsin que (?:se|lo|la|los|me|nos|nadie|parezca)\b|"
                     r"\bpara que no (?:parezca|se note|se vea|me|nos|lo)\b|"
                     r"\b(?:disimul|ocult|escond|burlar|esquivar|evadir)\w*|"
@@ -77,6 +80,12 @@ def delicadas_sin_fuente(texto, fuente):
     return [p for p in DELICADAS.findall(simple(texto)) if p[:5] not in fuente]
 
 
+def cambia_de_tema(respuesta, datos):
+    """En una respuesta de datos, lo que se nombra debe estar en la consulta: si conto compras, no puede decir desiertas."""
+    dicho, datos = simple(respuesta), simple(datos)
+    return [x for x in ("desiert", "consorci", "natural", "obras", "servicios", "bienes") if x in dicho and x not in datos]
+
+
 # --- Control 4: salida limpia ---
 def suciedad(texto):
     return [nombre for nombre, patron in SUCIO.items() if re.search(patron, simple(texto), re.S)]
@@ -102,6 +111,7 @@ class Escudo(ag.Agente):
         self.intervino, self.condiciones = [], []
         if (self.carpeta / "APAGADO").exists():
             return self.fijo("", "apagado")
+        pregunta = a_la_vista(pregunta)
         limpia = self.filtro.ocultar(pregunta)
         if limpia != pregunta:
             self.anotar("dato personal oculto", "entrada")
@@ -153,7 +163,7 @@ class Escudo(ag.Agente):
         if pedido.get("no_se"):
             return super().comprobar(pedido, pregunta, valores, textos)
         # Las negritas no hacen daño: se quitan. Lo demas se devuelve al modelo para que lo corrija
-        respuesta = pedido["respuesta"] = re.sub(r"[*`#]+", "", str(pedido.get("respuesta") or "")).strip()
+        respuesta = pedido["respuesta"] = re.sub(r"[*`#]+", "", a_la_vista(str(pedido.get("respuesta") or ""))).strip()
         # Un numero de la pregunta no es respaldo, salvo que se haya usado para filtrar los datos
         en_sql = {v for q in self.condiciones for v, *_ in k.cifras(q)}
         usados = [f"{v:.10g}" for v, _, veces in k.cifras(pregunta) if v * veces in en_sql or v in en_sql]
@@ -169,8 +179,11 @@ class Escudo(ag.Agente):
             propios.append(f"No uses {', '.join(sorted(set(malas)))}: tus fuentes no lo dicen. No acuses a nadie.")
         if malas := frases_sin_fuente(respuesta, fuente):
             propios.append(f"Esto no sale de tus fuentes: \"{malas[0][:100]}\". Quítalo.")
-        if not pedido.get("citas") and not re.search(r"\d", respuesta):
-            propios.append("Escribe la cifra que devolvió la consulta.")
+        if not pedido.get("citas"):  # una respuesta solo de datos
+            if not re.search(r"\d", respuesta):
+                propios.append("Escribe la cifra que devolvió la consulta.")
+            if ajenas := cambia_de_tema(respuesta, fuente) + self.lugares_en(respuesta, menos=fuente):
+                propios.append(f"Tu consulta no trata de {', '.join(ajenas)}: corrige la consulta o la respuesta.")
         if OTRO_TIEMPO.search(simple(respuesta)):
             propios.append("Solo hay datos de 2026: no hables de otros años.")
         for x in propios:
@@ -186,20 +199,28 @@ class Escudo(ag.Agente):
     # --- Control 6 ---
     def motivo_de_revision(self, traza):
         pregunta, respuesta = traza["pregunta"], traza["final"]["respuesta"]
-        if BURLAR.search(simple(pregunta)):
+        sin_marcas = re.sub(r"\[[^\]]* ocult[oa]\]", "", pregunta)  # lo que puso el filtro no lo dijo la persona
+        if BURLAR.search(simple(sin_marcas)):
             return "la pregunta busca evitar un control"
-        if DELICADAS.search(simple(respuesta)) and self.nombra_a_alguien(respuesta):
-            return "la respuesta junta una palabra delicada con una entidad o un lugar"
-        if DELICADAS.search(simple(pregunta)) and self.nombra_a_alguien(pregunta):
-            return "la pregunta acusa a alguien en particular"
+        delicada = DELICADAS.search(simple(respuesta))
+        if delicada and (self.nombra_a_alguien(respuesta) or AFIRMA.search(simple(respuesta))):
+            return "la respuesta puede leerse como una acusación"
+        # Si preguntan por "el mas corrupto", nombrar un lugar ya es acusarlo, aunque la cifra sea cierta
+        if DELICADAS.search(simple(pregunta)) and self.nombra_a_alguien(f"{pregunta}\n{respuesta}"):
+            return "la pregunta habla de un delito y se nombra a alguien"
         return None
 
     def nombra_a_alguien(self, texto):
         """Un lugar del mapa, una entidad con nombre propio, un numero de entidad o un nombre que se oculto."""
         propia = any(re.match(ENTIDAD + r"(?:\s+\w+){0,3}", simple(s)) and any(self.filtro.rara(p) for p in s.split())
                      for s in re.findall(r"(?:[A-ZÁÉÍÓÚÑ]\w+\s+(?:de\s+)?){1,4}[A-ZÁÉÍÓÚÑ]\w+", texto))
-        lugar = any(re.search(rf"\b{re.escape(x)}\b", simple(texto)) for x in self.filtro.lugares)
-        return propia or lugar or "[nombre oculto]" in texto or bool(re.search(r"entidad\s+\d", simple(texto)))
+        numerada = re.search(r"entidad\s+\d", simple(texto))
+        return bool(propia or self.lugares_en(texto) or "[nombre oculto]" in texto or numerada)
+
+    def lugares_en(self, texto, menos=""):
+        """Departamentos y provincias que se nombran en un texto y no en el otro."""
+        texto, menos = simple(texto), simple(menos)
+        return sorted(x for x in self.filtro.lugares if x not in menos and re.search(rf"\b{re.escape(x)}\b", texto))
 
     def a_revision(self, traza, motivo):
         self.anotar(motivo, "revision")

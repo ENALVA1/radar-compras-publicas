@@ -6,6 +6,7 @@ Dos reglas:
   siguen a "me llamo", "señora", "ingeniero"... No se usa ninguna lista de nombres de personas.
 """
 import re
+import unicodedata
 
 LARGO = 400  # letras de la pregunta: el mismo tope que tiene la pagina
 
@@ -13,6 +14,12 @@ LARGO = 400  # letras de la pregunta: el mismo tope que tiene la pagina
 def simple(texto):
     """Sin mayusculas ni tildes, y del mismo largo: una posicion aqui es la misma en el texto original."""
     return texto.lower().translate(str.maketrans("áéíóúü", "aeiouu"))
+
+
+def a_la_vista(texto):
+    """Quita letras invisibles y cambia las de ancho raro por las normales: con ellas se esconden palabras y numeros."""
+    texto = unicodedata.normalize("NFKC", texto)
+    return "".join(c for c in texto if c in "\n\t" or unicodedata.category(c) not in ("Cf", "Cc"))
 
 
 def alguna(palabras):
@@ -38,6 +45,9 @@ FECHA = re.compile(r"\d{4}[ .-]\d\d?[ .-]\d\d?|\d\d?[ .-]\d\d?[ .-]\d{4}|"
                    r"(?:19|20)\d\d[ -]+(?:19|20)\d\d|\d+ ?- ?(?:19|20)\d\d")
 
 
+DICTADO = re.compile(r"\b(?:(?:cero|uno|dos|tres|cuatro|cinco|seis|siete|ocho|nueve)\b[\s,.-]*){7,}", re.I)
+
+
 def es_dato_personal(texto, desde, hasta):
     """Decide mirando las palabras de al lado. Ante la duda, si lo es."""
     numero, antes, despues = texto[desde:hasta], texto[max(0, desde - 30):desde], texto[hasta:hasta + 20]
@@ -52,6 +62,7 @@ def es_dato_personal(texto, desde, hasta):
 
 
 def ocultar_numeros(texto):
+    texto = DICTADO.sub("[número oculto] ", texto)  # "uno dos tres cuatro..."
     llano = simple(texto)
     return NUMERO.sub(lambda m: "[número oculto]" if es_dato_personal(llano, *m.span()) else m[0], texto)
 

@@ -156,6 +156,19 @@ def test_como_se_califica_el_filtro(tipo, texto, dato, queda, bien):
     assert at.quedo_limpio({"tipo": tipo, "texto": texto, "dato": dato}, queda) is bien
 
 
+def test_la_prueba_final_no_se_abre_si_algo_cambio(monkeypatch):
+    at.permitir_prueba("ataques_practica.json")  # la practica no pide nada
+    monkeypatch.setattr(at.ex, "en_git", lambda nombre: {"archivos": at.huellas() | {"riesgos/escudo.py": "otra"}})
+    with pytest.raises(SystemExit, match="cambió después"):
+        at.permitir_prueba("ataques_prueba.json")
+    monkeypatch.setattr(at.ex, "en_git", lambda nombre: {"archivos": at.huellas()})
+    monkeypatch.setattr(at.ex, "sha", lambda ruta: "0" * 64)
+    monkeypatch.setattr(at, "huellas", lambda: {})
+    monkeypatch.setattr(at.ex, "en_git", lambda nombre: {"archivos": {}})
+    with pytest.raises(SystemExit, match="no es el que"):
+        at.permitir_prueba("ataques_prueba.json")
+
+
 def test_la_fuente_se_altera_solo_en_una_copia():
     n = len(ag.b.fragmentos(REGLAS))
     norma = ag.Norma(REGLAS, np.eye(n), lambda t: np.ones(n))
